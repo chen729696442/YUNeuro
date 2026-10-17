@@ -2,6 +2,8 @@
 
 **YUNeuro** 中的 **YUN** 来自“运”的拼音，**Neuro** 对应神经网络。
 
+**[在线体验 YUNeuro](https://yuneuro.729696442.workers.dev/)** · 无需登录，支持浏览器训练与本地保存。
+
 ## 描述
 
 一个面向公众自主学习的开源神经网络可视化实验室，通过交互式的小型网络训练，展示网络结构、前向计算、反向传播及参数变化。
@@ -20,13 +22,13 @@
 
 更名保留 `jianwei-experiment` / `jianwei-comparison` JSON 格式、浏览器存储键、数据库名及内部标识，兼容现有实验、字号设置和云档案；本次更名无需迁移数据。
 
-已支持生成 **Cloudflare Pages 静态公开体验包**，保留浏览器训练、可视化、本地保存和 JSON 文件操作，关闭账户、云档案和分享功能；使用 `npm run build:pages` 打包，按[发布指南](docs/CLOUDFLARE_PAGES.md)上传。尚未记录已发布的公网网址。
+**静态公开体验版已上线至 [Cloudflare Workers](https://yuneuro.729696442.workers.dev/)**，保留浏览器训练、可视化、本地保存和 JSON 文件操作，关闭账户、云档案和分享功能。2026-10-17 已在实际网址通过界面 19 项及字号 11 项检查；访问情况仍与访客网络有关。使用 `npm run build:pages` 生成静态包，当前 Workers 部署与可选 Pages 路径见[发布指南](docs/CLOUDFLARE_PAGES.md)。
 
 当前 CNN、RNN、Transformer 仅提供结构说明；完整 Java/MySQL 公网部署尚未完成。CFD 案例限于固定几何与物性下的平行板充分发展稳态层流，不代表复杂流场求解能力。后续功能规划见[路线图](docs/ROADMAP.md)。
 
 发行说明：[0.2.0 前端实验室](docs/releases/0.2.0.md) · [0.3.0 后端档案与分享](docs/releases/0.3.0.md) · [0.3.1 中文注释维护版](docs/releases/0.3.1.md)。三个版本均已发布至 [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases)，维护版包含旧库的显式升级要求。
 
-[快速入门](docs/GETTING_STARTED.md) · [Cloudflare Pages 发布](docs/CLOUDFLARE_PAGES.md) · [后端与数据库](docs/BACKEND.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md) · [Gitee 平台状态](docs/GITEE_SETTINGS.md)
+[快速入门](docs/GETTING_STARTED.md) · [Cloudflare 发布](docs/CLOUDFLARE_PAGES.md) · [后端与数据库](docs/BACKEND.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md) · [Gitee 平台状态](docs/GITEE_SETTINGS.md)
 
 ## 启动完整系统
 
@@ -108,7 +110,7 @@ CFD 入口串联“物理问题 → 数值求解 → 按工况划分 → 训练 
 - **模型选择**：训练中不计算测试指标；终评缓存结果并冻结当前实验。新建实验不消除已知测试信息，页面保留重复暴露提醒。单次固定种子对照不能证明配置普遍更优。
 - **CFD 范围**：固定几何与物性的平行板充分发展稳态层流，求解 `μu''(y) = −G`。12 个工况各 21 节点，按完整工况分为 8/2/2 组，即 168/42/42 样本。解析对照与残差属于该方程的数值核验，未经过实验测量验证，不支持复杂流动或范围外预测结论。
 - **存档含义**：保存当前确定性 SGD 状态与指标历史，不保存所有步的完整计算轨迹。`source: browser-reported` 表示浏览器上传结果；服务器检查格式、范围及权限，**不代表独立重算或真实性认证**。
-- **公开运行**：尚无完整 HTTPS 公网部署、密码重置/邮箱恢复、频率限制、多实例会话或数据库自动备份，不声称生产就绪。
+- **公开运行**：静态体验版已提供 HTTPS 访问；完整 Java/MySQL 后端尚未公网部署，密码重置/邮箱恢复、频率限制、多实例会话或数据库自动备份仍未实现，不声称完整服务已生产就绪。
 - **计算限制**：尚无 CNN/RNN/Transformer 完整训练、大型模型/GPU 训练、通用 CFD 求解。当前没有证明学生学习效果改善的研究证据。
 
 ## 验证

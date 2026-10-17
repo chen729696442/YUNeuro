@@ -4,6 +4,8 @@
 
 **YUNeuro** combines **YUN**, the pinyin of “运”, with **Neuro**, referring to neural networks.
 
+**[Try YUNeuro online](https://yuneuro.729696442.workers.dev/)** · Browser-side training and local saves, without signing in.
+
 ## Description
 
 An open-source neural-network visualization lab for public self-directed learning, using interactive small-network training to show network structure, forward computation, backpropagation and parameter changes.
@@ -22,7 +24,7 @@ An open-source neural-network visualization lab for public self-directed learnin
 
 The rename retains the `jianwei-experiment` / `jianwei-comparison` JSON formats, browser storage keys, database names and internal identifiers for compatibility with existing experiments, font settings and cloud archives. No data migration is required for this rename.
 
-A **Cloudflare Pages static demo package** can now be generated with `npm run build:pages`. It retains browser-side training, visualization, local saves and JSON files, with accounts, cloud archives and sharing disabled. Follow the [deployment guide (Chinese)](docs/CLOUDFLARE_PAGES.md) to upload it. No published public URL has been recorded yet.
+The **static public demo is live on [Cloudflare Workers](https://yuneuro.729696442.workers.dev/)**. It retains browser-side training, visualization, local saves and JSON files, with accounts, cloud archives and sharing disabled. All 19 UI checks and 11 font-size checks passed against the live URL on 2026-10-17; reachability may vary by network. Generate static assets with `npm run build:pages`; the [deployment guide (Chinese)](docs/CLOUDFLARE_PAGES.md) distinguishes the current Workers deployment from the optional Pages workflow.
 
 CNN, RNN and Transformer currently provide structural explanations only; full Java/MySQL public deployment is not complete. The CFD case is limited to fully developed steady laminar flow between parallel plates with fixed geometry and fluid properties. It does not establish complex-flow solving capability. See the [roadmap](docs/ROADMAP.md) for proposed work.
 
@@ -62,7 +64,7 @@ Archives are immutable snapshots: saving later training creates a new archive in
 
 `source: browser-reported` identifies uploaded results. Shape/range and ownership checks do **not** independently reproduce training or certify authenticity. CNN/RNN/Transformer provide structural explanations only. The CFD example does not establish complex-flow or shock prediction capability; no learning-outcome study has been conducted.
 
-Complete public HTTPS deployment, password/email recovery, rate limiting, multi-instance sessions and automatic database backups are not implemented. This release does not claim production readiness.
+The static demo has public HTTPS access. Full Java/MySQL public deployment, password/email recovery, rate limiting, multi-instance sessions and automatic database backups are not implemented. This release does not claim production readiness for the complete service.
 
 ## Checks
 
