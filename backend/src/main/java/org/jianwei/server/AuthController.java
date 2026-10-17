@@ -23,6 +23,7 @@ class AuthController {
 
     @GetMapping("/api/auth/session")
     Map<String, Object> session(Principal principal, CsrfToken csrfToken) {
+        // 匿名访问也返回 CSRF 令牌，注册或登录前即可建立受保护的请求流程。
         var result = new LinkedHashMap<String, Object>();
         result.put("authenticated", principal != null);
         result.put("user", principal == null ? null : users.account(principal.getName()));

@@ -15,7 +15,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Bounded buffering also enforces the limit for chunked JSON requests. */
+/** 有界缓冲同时限制未声明请求长度的分块 JSON 请求，避免只检查请求头而遗漏实际超限的请求体。 */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 class RequestSizeFilter extends OncePerRequestFilter {
@@ -34,11 +34,13 @@ class RequestSizeFilter extends OncePerRequestFilter {
         }
         String contentType = request.getContentType();
         if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("application/json")) {
+            // 多读一个字节即可判断是否超限，无需将整个未知长度的请求读入内存。
             byte[] body = request.getInputStream().readNBytes(MAX_BYTES + 1);
             if (body.length > MAX_BYTES) {
                 tooLarge(response);
                 return;
             }
+            // 输入流已经被过滤器读取，包装后向后续控制器提供同一份原始请求体。
             chain.doFilter(new HttpServletRequestWrapper(request) {
                 @Override public ServletInputStream getInputStream() {
                     var input = new ByteArrayInputStream(body);

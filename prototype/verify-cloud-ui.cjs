@@ -1,8 +1,8 @@
 'use strict';
 
-// Run against the Java + MySQL service (default :8080), or the same-origin Node proxy.
-// All identities are synthetic and passwords exist only in this process. Created
-// experiment records are deleted in finally; synthetic accounts remain for audit.
+// 针对 Java + MySQL 完整服务运行（默认端口 8080），也可通过同源 Node 代理访问。
+// 所有账号均为随机生成的测试账号，密码只存在于当前进程内存中。
+// finally 中删除本轮实验档案；测试账号仍保留在数据库中，便于审计。
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -182,7 +182,7 @@ const baseURL = process.env.UI_BASE_URL || 'http://127.0.0.1:8080';
     });
     await check('没有页面运行时错误', async () => { assert.deepEqual(errors, []); });
   } finally {
-    // Log in with the synthetic identities to clean up even after an expired-session test.
+    // 会话失效测试后重新登录测试账号，仍尝试清理本轮创建的实验档案。
     for (let index = 0; index < pages.length; index++) {
       try {
         await pages[index].unrouteAll({ behavior: 'ignoreErrors' });
@@ -192,7 +192,7 @@ const baseURL = process.env.UI_BASE_URL || 'http://127.0.0.1:8080';
           for (const item of items) await window.JianweiCloud.remove(item.id);
           await window.JianweiCloud.logout();
         }, identities[index]);
-      } catch { /* An unavailable service may prevent fixture cleanup; never print credentials. */ }
+      } catch { /* 服务不可用可能导致测试数据无法清理；此处也不得输出账号凭证。 */ }
     }
     await browser.close();
     console.log('\n' + results.filter(item => item.passed).length + '/' + results.length + ' cloud UI checks passed.');

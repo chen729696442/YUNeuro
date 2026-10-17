@@ -64,6 +64,8 @@ The script creates random accounts without clearing data and retains one archive
 
 See [getting started](docs/GETTING_STARTED.md), [architecture](docs/ARCHITECTURE.md), [review checklist](docs/REVIEW_CHECKLIST.md) and [scope history](docs/PROJECT_HISTORY.md). Detailed documentation focuses on Chinese readers. Substantial updates include a changelog, verification and a commit pushed to Gitee, followed by a remote-state check.
 
+Project-owned explanatory comments now use Chinese; upstream copyright and license text remain intact. See the [proposed roadmap](docs/ROADMAP.md) for unimplemented priorities. Existing installations need the explicit [V2 comment-checksum upgrade](docs/BACKEND.md#2026-10-17-中文注释维护的旧库升级) before starting this maintenance update; fresh installations need no repair.
+
 ## License
 
 [MIT](LICENSE), preserving original attribution and [third-party notices](prototype/THIRD_PARTY_NOTICES.md).

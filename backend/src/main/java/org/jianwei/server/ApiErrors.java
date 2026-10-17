@@ -27,7 +27,7 @@ class ApiErrors {
 
     @ExceptionHandler(DataAccessException.class)
     ResponseEntity<?> databaseFailure(DataAccessException error) {
-        // No SQL, connection credentials, snapshots, or exception text in the HTTP response or log.
+        // 响应与日志均不包含 SQL、连接凭据、快照或原始异常文本，仅记录异常类型以减少敏感信息泄露。
         log.error("Database operation failed ({})", error.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(body("storage_unavailable", "暂时无法访问实验存储，请稍后重试。"));

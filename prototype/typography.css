@@ -1,4 +1,4 @@
-/* Page text follows a user preference. Diagram labels retain their viewBox proportions. */
+/* 页面文字按用户字号偏好缩放；SVG 图中标签保持其 viewBox 坐标比例，避免挤压图形。 */
 :root{--ui-font-scale:1}
 svg{--ui-font-scale:1}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -12,7 +12,7 @@ svg{--ui-font-scale:1}
 .font-settings input[type=range]{display:block;width:100%;height:18px}.font-range-labels{display:flex;justify-content:space-between;margin-top:2px;font-size:calc(10px * var(--ui-font-scale));color:#919bad}
 .font-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:16px}.font-presets button{border:1px solid var(--line);padding:8px 5px;border-radius:6px;font-size:calc(11px * var(--ui-font-scale));color:#76839a}.font-presets small{display:block;margin-top:3px;color:#9aa3b2;font-size:calc(9px * var(--ui-font-scale))}.font-presets button.active{border-color:#c8bbed;background:#f4f0ff;color:var(--purple)}
 .font-size-footer{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:15px;padding-top:12px;border-top:1px solid var(--line);font-size:calc(10px * var(--ui-font-scale));line-height:1.7}.font-size-footer>span{color:#969eac}.font-size-footer button{color:var(--purple);text-align:right;padding:3px 0}
-/* Accommodate text growth in controls, navigation, and content instead of clipping it. */
+/* 字号增大后允许控件、导航和内容换行或扩展高度，避免文字被固定尺寸裁切。 */
 .large-type .sidebar{overflow-y:auto;scrollbar-width:thin}.large-type .brand{letter-spacing:0;gap:8px}.large-type .brand small{letter-spacing:0}.large-type .nav-item{white-space:normal;overflow-wrap:anywhere;line-height:1.6;padding:11px 8px;gap:9px}
 .large-type .page-heading,.large-type .heading-line{flex-wrap:wrap}.large-type .page-heading>div:first-child{min-width:0}.large-type .page-heading h1{overflow-wrap:anywhere}.large-type .page-heading .heading-actions{flex-shrink:0}
 .large-type .topbar{height:auto;min-height:69px;padding-top:10px;padding-bottom:10px;gap:14px}.large-type .topbar-right{gap:14px}.large-type .breadcrumb{min-width:0;flex-wrap:wrap;gap:8px;line-height:1.7}

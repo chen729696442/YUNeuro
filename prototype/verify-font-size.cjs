@@ -1,7 +1,7 @@
 'use strict';
 
-// Start the local server first. Uses installed Chrome and Playwright via NODE_PATH.
-// This verifies rendered UI and interactions; it does not write preview screenshots.
+// 先启动本地服务；使用本机 Chrome，以及已安装或通过 NODE_PATH 解析的 Playwright。
+// 此脚本验证实际渲染与交互，不生成预览截图。
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
@@ -66,8 +66,7 @@ const views = ['实验工作台', '案例库', '对照实验', '网络图谱', '
     }
   };
 
-  // Text that matters for controls, navigation, instructions, and displayed results.
-  // SVGs retain their own diagram coordinate scale and are intentionally excluded.
+  // 检查控件、导航、说明与结果等主要文字；SVG 维持自己的图形坐标比例，不纳入字号采样。
   const importantTextSelectors = [
     'main h1', 'main h2', 'main h3', '.page-heading p', '.control-title',
     '.config-footer', '.training-bar .button', '.step-counter', '.inspect-values',
@@ -213,7 +212,7 @@ const views = ['实验工作台', '案例库', '对照实验', '网络图谱', '
       const before = await modelState();
       await openPanel(page);
       const presets = panel(page).getByRole('group', { name: '常用字号', exact: true });
-      // A nested <small> may add an accessible-name space: "较大 125%".
+      // 嵌套的 <small> 可能在无障碍名称中插入空格，例如“较大 125%”。
       const larger = presets.getByRole('button', { name: /较大\s*125%/ });
       await larger.click();
       assert.equal((await fontState(page)).scale, 125);

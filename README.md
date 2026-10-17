@@ -124,4 +124,6 @@ docs/            使用、架构、数据库、评审与发布说明
 
 缺陷报告附复现步骤、配置、种子、版本及实际/预期行为；实验 JSON 先去除私人信息。每次完成的大规模更新同步[更新日志](CHANGELOG.md)、验证、提交并推送至 Gitee，再核对远端。架构见[计算约定](docs/ARCHITECTURE.md)，维护事项见[后续清单](DEVELOPMENT_NOTES.md)。
 
+源码说明注释使用中文，保留第三方版权与许可原文。下一步功能的优先级和验收条件见[功能建议](docs/ROADMAP.md)，其中新增项尚未实现。已安装旧版后端的用户，更新本次中文迁移注释前请阅读[旧库升级说明](docs/BACKEND.md#2026-10-17-中文注释维护的旧库升级)。
+
 项目采用 [MIT License](LICENSE)，保留[第三方声明](prototype/THIRD_PARTY_NOTICES.md)。

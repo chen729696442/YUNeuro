@@ -11,7 +11,7 @@ function close(actual, expected, tolerance, label) {
     `${label}: ${actual} differs from ${expected} by more than ${tolerance}`);
 }
 
-// Independent pivoted dense elimination checks the assembled tridiagonal system.
+// 用独立实现的带主元选择稠密消元法，核对组装后的三对角方程组。
 function solveDense(system) {
   const n = system.diagonal.length;
   const matrix = Array.from({ length: n }, (_, row) => {
@@ -127,7 +127,7 @@ for (const samples of Object.values(CFDFlow.generateDataset({ seed: 43 }).splits
   for (const sample of samples) assert.deepEqual({ x: sample.x, y: sample.y }, allById[sample.id], 'seed cannot alter numerical labels');
 }
 
-// Verify browser export and forbid unseeded randomness even when generating data.
+// 检查浏览器环境下的导出，并禁止数据生成过程中使用未指定种子的随机数。
 const source = fs.readFileSync(path.join(__dirname, 'cfd.js'), 'utf8');
 const browserMath = Object.create(Math);
 browserMath.random = () => { throw new Error('unseeded randomness is forbidden'); };

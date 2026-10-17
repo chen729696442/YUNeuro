@@ -1,4 +1,4 @@
-/* Account UI is optional: anonymous exploration never depends on a server session. */
+/* 账户界面为可选能力：匿名探索与本地计算不依赖服务端会话。 */
 (function (root) {
   'use strict';
   const copy = value => JSON.parse(JSON.stringify(value));
@@ -44,6 +44,7 @@
       },
       cloudFailure(error) {
         this.cloud.error = error.message || '操作失败，请稍后再试。';
+        // 认证失效只清除账户视图，不清除本地模型；网络故障也不触发实验重置。
         if (error.status === 401 || error.status === 403) {
           this.cloud.user = null; this.cloud.items = []; this.cloud.loaded = false;
           root.JianweiCloud.csrfToken = null;
@@ -51,6 +52,7 @@
         if (error.status === 0 || error.status === 502 || error.status === 503) this.cloud.status = 'offline';
       },
       async cloudAction(name, action) {
+        // 同一窗口内串行执行写操作，防止快速连击造成重复保存、删除或分享。
         if (this.cloud.busy) return;
         this.cloud.busy = name; this.cloud.error = ''; this.cloud.info = ''; this.cloud.fallbackLink = '';
         try { await action(); } catch (error) { this.cloudFailure(error); } finally { this.cloud.busy = ''; }
@@ -124,7 +126,7 @@
         return this.cloudAction('载入中', async () => {
           const record = await root.JianweiCloud.get(item.id);
           if (record.kind === 'comparison') {
-            // Validate before switching views, so a rejected record never discards the current comparison.
+            // 切换视图前先校验控制器状态，避免无效记录导致当前对照实验被组件卸载。
             root.ExperimentSuite.restoreComparison(record.snapshot.controller);
             const previousView = this.view;
             this.view = 'compare';
@@ -146,6 +148,8 @@
         });
       },
       mergeCloudTestExposure(count) {
+        // 取本机、云快照与冻结状态要求的最大值，防止载入旧档案掩盖已查看测试集的事实。
+        // 这仍是浏览器报告的记录，不是防篡改审计或独立的未见测试证明。
         const localCount = Math.min(2147483647, Math.max(0, Math.floor(Number(this.readTestExposure()) || 0)));
         const merged = Math.max(localCount, count, this.finalized ? 1 : 0);
         this.testExposure = merged;
@@ -155,7 +159,7 @@
           if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
           const key = [this.config.dataset, this.config.seed, this.splitInfo.dataVersion, this.splitInfo.splitVersion].join(':');
           map[key] = merged; localStorage.setItem('jianwei-test-exposure', JSON.stringify(map));
-        } catch { /* The current view still retains the conservative count in memory. */ }
+        } catch { /* 本地存储不可用时，当前页面仍在内存中保留合并后的保守计数。 */ }
       },
       deleteCloudExperiment(item) {
         return this.cloudAction('删除中', async () => {
@@ -191,6 +195,7 @@
         catch { this.cloud.fallbackLink = link; this.cloud.info = '浏览器未允许复制，请在下面选择并复制链接。'; }
       },
       async loadPublicShare(token) {
+        // 打开分享只读取摘要，不自动恢复模型、训练或再次触发最终评估。
         this.cloud.section = 'shared'; this.modal = 'cloud'; this.cloud.shareLoading = true; this.cloud.shareError = '';
         try {
           if (!/^[A-Za-z0-9_-]{16,160}$/.test(token)) throw new Error('分享链接无效，请检查完整链接。');
@@ -206,6 +211,7 @@
         return this.cloudAction('复制中', async () => {
           const share = this.cloud.share; if (!share) throw new Error('分享内容尚未加载。');
           const title = (share.title + '（副本）').slice(0, 80);
+          // 先创建接收者自己的独立档案；是否载入由接收者另行决定，原分享保持不变。
           const saved = await root.JianweiCloud.save({ title, kind: share.kind, snapshot: copy(share.snapshot) });
           await this.refreshCloudList(); this.cloud.sharedCopiedId = saved.id; this.cloud.pendingCopy = false;
           this.cloud.info = '已复制到你的云档案。需要继续训练时，请载入这份副本。';

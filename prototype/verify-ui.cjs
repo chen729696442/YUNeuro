@@ -1,7 +1,7 @@
 'use strict';
 
-// Run against `node server.mjs` with Playwright available via NODE_PATH.
-// Uses installed Chrome; it does not install or download a browser.
+// 先运行 node server.mjs；Playwright 需已安装，或可通过 NODE_PATH 解析。
+// 使用本机已有的 Chrome，不安装或下载浏览器。
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -551,7 +551,7 @@ const captureScreenshots = process.env.UI_SCREENSHOTS !== '0';
       }
       await navigation('实验工作台').click();
       if (captureScreenshots) {
-        // Match the desktop's default experiment, rather than the mutated test fixture.
+        // 使用与桌面截图相同的默认实验，避免沿用前面测试已经修改的状态。
         await page.reload({ waitUntil: 'networkidle' });
         await page.waitForFunction(() => Boolean(window.neuroApp?.$el));
         await assertNoOverflow('390px 默认工作台');

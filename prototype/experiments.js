@@ -1,4 +1,4 @@
-/* Public learning cases and controlled, validation-only experiment comparisons. */
+/* 公开学习案例与单因素对照；探索和选择模型时仅使用训练集及验证集。 */
 (function (root, factory) {
   'use strict';
   var engine = typeof module === 'object' && module.exports ? require('./engine.js') : root.NeuroEngine;
@@ -132,8 +132,10 @@
     leftConfig = normalizeConfig(leftConfig);
     rightConfig = normalizeConfig(rightConfig);
     var left = NeuroEngine.create(leftConfig), right = NeuroEngine.create(rightConfig);
+    // 显式核对参数与数据划分相同，保证两侧除了指定因素之外起点一致。
     if (!equal(left.weights, right.weights) || !equal(left.biases, right.biases) || !equal(left.splits, right.splits)) throw new Error('内核没有保持初始化或数据划分一致，拒绝创建失控对照。');
     var task = left.task;
+    // MSE 与 MAE 的定义及数值尺度不同，统一在同一验证集上用 MAE、RMSE 比较。
     var commonMetrics = freeze(task === 'classification' ? [
       { key: 'valAccuracy', label: '验证准确率', direction: 'higher' },
       { key: 'valBCE', label: '验证 BCE', direction: 'lower' }
@@ -187,6 +189,7 @@
         });
         return result;
       } catch (error) {
+        // 任一侧更新失败都回滚两侧，避免出现训练步数或比较预算不一致。
         left.loadState(leftBefore);
         right.loadState(rightBefore);
         throw error;
@@ -201,7 +204,7 @@
       var selected = side === 'left' ? left : right;
       var validation = selected.metrics('validation');
       var choice = { side: side, step: selected.stepCount, validation: copy(validation), scores: scores(validation) };
-      // The side and its validation record are fixed before the first test evaluation.
+      // 在首次接触测试指标前，先固定所选侧及当时的验证记录，禁止根据测试结果改选。
       selection = freeze(choice);
       try {
         var test = selected.finalize();
@@ -222,7 +225,7 @@
         Object.defineProperty(facade, key, { enumerable: true, get: function () { return model[key]; } });
       });
       Object.defineProperty(facade, 'locked', { enumerable: true, get: function () { return status === 'finalized'; } });
-      // Do not expose held-out test samples through the controlled-comparison facade.
+      // 对照界面的只读访问接口不提供留出测试样本；浏览器本地计算仍属于评估流程约定。
       Object.defineProperty(facade, 'splits', { enumerable: true, get: function () { return freeze(copy({ train: model.splits.train, validation: model.splits.validation })); } });
       facade.metrics = function (split) { return copy(model.metrics(split)); };
       facade.trace = function (index) { return copy(model.trace(index)); };
@@ -244,7 +247,7 @@
     if (savedState) {
       var invalid = function () { throw new Error('对照存档不兼容或不完整，无法恢复。'); };
       if (!savedState.left || !savedState.right || !Number.isInteger(savedState.left.stepCount) || savedState.left.stepCount < 0 || savedState.left.stepCount > MAX_STEPS || savedState.left.stepCount !== savedState.right.stepCount) invalid();
-      // Rebuild only the fixed data/initialization. Never replay training or evaluate test data.
+      // 只重建固定数据和初始化，然后载入已存参数；不重放训练，也不重新评价测试集。
       [['left', left, leftConfig], ['right', right, rightConfig]].forEach(function (entry) {
         var state = savedState[entry[0]], model = entry[1], expected = entry[2];
         var keys = ['hidden', 'activation', 'learningRate', 'dataset', 'seed', 'loss'];
@@ -260,6 +263,7 @@
         var selected = choice.side === 'left' ? left : right, other = choice.side === 'left' ? right : left;
         if (!selected.finalized || other.finalized) invalid();
         var validation = selected.metrics('validation');
+        // 验证指标可重算核对；测试记录仅检查缓存一致性，不能据此声称服务器已核验结果。
         if (!sameMetric(choice.validation, validation) || !sameScores(choice.scores, scores(validation))) invalid();
         if (!sameMetric(evaluation.test, savedState[choice.side].testMetrics)) invalid();
         selection = freeze(copy(choice));

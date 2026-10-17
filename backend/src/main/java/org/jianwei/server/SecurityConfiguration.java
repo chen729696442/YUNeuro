@@ -18,6 +18,7 @@ class SecurityConfiguration {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, UserService users) throws Exception {
+        // 令牌绑定服务端会话；浏览器先读取会话接口，再通过指定请求头提交所有修改请求。
         var csrfRepository = new HttpSessionCsrfTokenRepository();
         csrfRepository.setHeaderName("X-CSRF-TOKEN");
         var provider = new DaoAuthenticationProvider(users);
@@ -25,10 +26,13 @@ class SecurityConfiguration {
         http.authenticationProvider(provider)
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                // 匿名开放静态页面、会话、注册登录与分享读取；其余 API 均要求登录。
+                // permitAll 只放开身份认证，注册与登录等修改请求仍受上方 CSRF 校验保护。
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/api/auth/session", "/api/auth/register", "/api/auth/login", "/api/shares/**").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
+                // 登录成功后由 Spring Security 更换会话标识并清除旧 CSRF 令牌，客户端须重新获取会话信息。
                 .formLogin(form -> form.loginPage("/").loginProcessingUrl("/api/auth/login")
                         .successHandler((request, response, authentication) -> writeJson(response, 200, "{\"authenticated\":true}"))
                         .failureHandler((request, response, error) -> writeJson(response, 401,

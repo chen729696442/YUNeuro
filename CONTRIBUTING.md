@@ -14,6 +14,8 @@ node prototype/server.mjs
 
 数值内核、CFD 和对照逻辑可以在 Node 中直接运行；不用为这些修改启动浏览器。文件职责见[架构文档](docs/ARCHITECTURE.md)。
 
+自有源码、测试与脚本的说明注释统一使用中文，重点说明公式适用条件、数据隔离、状态转换、权限和兼容约束，避免逐行复述代码。保留第三方版权与许可证原文，不翻译依赖或生成文件。修改注释也需注意工具语义，例如已应用 SQL 的注释会影响 Flyway 校验值；不得随意改写历史迁移。
+
 完整 Java/MySQL 环境使用 `pwsh -File scripts/setup-local.ps1`、`pwsh -File scripts/start-local.ps1`，访问 8080。修改代码后先停止旧 Java 再重新构建；部署及本地凭据说明见[后端文档](docs/BACKEND.md)。
 
 ## 提交 Issue

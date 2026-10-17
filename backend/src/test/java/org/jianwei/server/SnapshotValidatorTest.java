@@ -23,6 +23,7 @@ class SnapshotValidatorTest {
         """;
 
     @Test void acceptsVersionedStateWithoutClaimingToVerifyItsNumerics() {
+        // 结构合法即可接收；本测试不把浏览器提供的指标当成后端复算的证据。
         assertDoesNotThrow(() -> validator.validate("workbench", fixture()));
     }
 
@@ -80,6 +81,7 @@ class SnapshotValidatorTest {
     }
 
     @Test void acceptsExploringAndFinalizedComparisonsProducedByTheRealEngine() throws IOException {
+        // 样例由实际 JavaScript 引擎生成，用于验证跨语言存档格式，避免只测试手写的理想输入。
         assertDoesNotThrow(() -> validator.validate("comparison", comparisonFixture("exploring")));
         assertDoesNotThrow(() -> validator.validate("comparison", comparisonFixture("finalized")));
     }

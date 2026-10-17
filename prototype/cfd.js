@@ -1,4 +1,4 @@
-/* Reduced parallel-plate laminar flow: real finite-difference solve, no measured data. */
+/* 简化平行板层流：实际求解有限差分方程，数据并非实验测量结果。 */
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -7,11 +7,11 @@
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var H = 0.02; // plate separation, m
-  var MU = 0.01; // dynamic viscosity, Pa s
-  var RHO = 1000; // density, kg/m^3; cancels from this fully developed steady ODE
-  var GREF = 1; // positive streamwise pressure drop -dp/dx, Pa/m
-  var UREF = GREF * H * H / (8 * MU); // reference centreline velocity, m/s
+  var H = 0.02; // 两板间距，单位 m。
+  var MU = 0.01; // 动力黏度，单位 Pa·s。
+  var RHO = 1000; // 密度，单位 kg/m³；本充分发展稳态方程只保留黏性与压强平衡，不出现密度项。
+  var GREF = 1; // 正向流向压降 −dp/dx 的参考值，单位 Pa/m。
+  var UREF = GREF * H * H / (8 * MU); // 参考工况的中心线速度，单位 m/s。
   var SOURCE = '简化平行板层流中心差分数值解，非通用CFD/实验测量';
   var DATA_VERSION = 'parallel-plate-fdm-v1';
   var SPLIT_VERSION = 'group-8-2-2-v1';
@@ -33,7 +33,7 @@
     };
   }
 
-  // Thomas elimination operates on copies so the assembled system remains inspectable.
+  // 托马斯算法在副本上消元，保留原始三对角方程组供检查和独立残差核验。
   function thomas(lower, diagonal, upper, rhs) {
     var count = diagonal.length;
     var modifiedDiagonal = diagonal.slice();
@@ -63,8 +63,8 @@
       throw new RangeError('nodes must be an integer from 3 to 4097');
     }
 
-    // mu*u'' = -G; no-slip walls u(0)=u(H)=0.
-    // Uniform-grid stencil: -u[i-1]+2*u[i]-u[i+1] = G*dy^2/mu.
+    // 控制方程为 μu″=−G；静止壁面采用无滑移条件 u(0)=u(H)=0。
+    // 均匀网格中心差分得到 −u[i−1]+2u[i]−u[i+1]=G·dy²/μ。
     var spacing = H / (nodes - 1);
     var interiorCount = nodes - 2;
     var lower = new Array(interiorCount - 1).fill(-1);
@@ -80,7 +80,7 @@
     var maxError = 0;
     for (var index = 0; index < nodes; index += 1) {
       positions[index] = index === nodes - 1 ? H : index * spacing;
-      // Reference only: never used to generate the numerical velocity or data labels.
+      // 解析解仅作独立参考，不参与生成数值速度或训练标签。
       analytic[index] = gradient * positions[index] * (H - positions[index]) / (2 * MU);
       maxError = Math.max(maxError, Math.abs(velocity[index] - analytic[index]));
       if (index > 0 && index < nodes - 1) {
@@ -100,9 +100,9 @@
       H: H,
       mu: MU,
       rho: RHO,
-      maxResidual: maxResidual, // Pa/m, max |mu*D2(u)+G| over interior nodes
+      maxResidual: maxResidual, // 内部节点上 |μD²(u)+G| 的最大值，单位 Pa/m。
       maxLinearResidual: maxLinearResidual,
-      maxError: maxError, // m/s, compared with the analytic reference
+      maxError: maxError, // 相对解析参考的最大绝对误差，单位 m/s。
       boundaryError: boundaryError,
       method: 'central-difference-thomas',
       linearSystem: { lower: lower, diagonal: diagonal, upper: upper, rhs: rhs, solution: interiorVelocity },
@@ -120,7 +120,7 @@
     var groupCount = 12;
     var nodes = 21;
     var shuffled = Array.from({ length: groupCount }, function (_, index) { return index; });
-    // Randomness controls group allocation only. All flow data are deterministic solves.
+    // 随机数只决定工况分组；全部流动数据都由确定性方程求解生成。
     var random = randomGenerator(seed);
     for (var index = shuffled.length - 1; index > 0; index -= 1) {
       var other = Math.floor(random() * (index + 1));
@@ -129,6 +129,7 @@
       shuffled[other] = temporary;
     }
     var assignment = {};
+    // 同一压力梯度下的空间节点相互关联，必须整组留出，不能把节点随机混入不同集合。
     shuffled.forEach(function (groupIndex, order) {
       assignment[groupIndex] = order < 8 ? 'train' : order < 10 ? 'validation' : 'test';
     });
@@ -149,6 +150,7 @@
         split: split, sampleCount: nodes
       });
       for (var node = 0; node < nodes; node += 1) {
+        // 使用预先定义的物理尺度无量纲化，不从验证集或测试集拟合缩放参数。
         splits[split].push({
           id: groupId + '-n' + String(node).padStart(2, '0'),
           groupId: groupId,

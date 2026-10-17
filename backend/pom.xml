@@ -17,6 +17,7 @@
   <build>
     <resources>
       <resource><directory>src/main/resources</directory></resource>
+      <!-- 将现有前端作为同源静态资源打入可运行 JAR；验证脚本与本地凭据不在复制范围内。 -->
       <resource>
         <directory>../prototype</directory><targetPath>static</targetPath>
         <includes><include>*.html</include><include>*.css</include><include>*.js</include><include>favicon.svg</include><include>vendor/vue.min.js</include></includes>

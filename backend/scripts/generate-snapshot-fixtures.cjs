@@ -1,6 +1,6 @@
 'use strict';
-// Run from any directory: node backend/scripts/generate-snapshot-fixtures.cjs
-// These fixtures use the real browser calculation modules; no DOM or network is involved.
+// 在仓库根目录运行：node backend/scripts/generate-snapshot-fixtures.cjs。
+// 样例由实际浏览器计算模块生成，无需页面环境或网络，用于检查前后端快照格式是否兼容。
 const fs = require('node:fs');
 const path = require('node:path');
 const Engine = require('../../prototype/engine.js');

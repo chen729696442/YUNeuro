@@ -52,5 +52,6 @@ class ExperimentController {
     @GetMapping("/api/shares/{token}")
     ExperimentService.PublicShare publicShare(@PathVariable String token) { return experiments.publicShare(token); }
 
+    // 所有者只能从已认证会话推导，不能由请求体或路径参数指定。
     private long owner(Principal principal) { return users.account(principal.getName()).id(); }
 }

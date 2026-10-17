@@ -1,7 +1,7 @@
 'use strict';
 
-// Real HTTP/MySQL regression. Creates isolated random accounts; never clears existing data.
-// Restart-only verification: node scripts/verify-backend.cjs --restart-check
+// 真实 HTTP / MySQL 回归：创建独立随机测试账号，不清空已有数据。
+// 仅核验重启后持久性：node scripts/verify-backend.cjs --restart-check。
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -20,6 +20,7 @@ async function check(name, action) {
   console.log(`PASS ${name}`);
 }
 function canonical(value) {
+  // 对象键排序不改变语义；数组顺序和所有数值必须精确保留，不能用容差掩盖入库损失。
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
   return value;
@@ -50,7 +51,7 @@ class Client {
     }
     const text = await response.text();
     let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch (_) { /* A status assertion reports non-JSON errors safely. */ }
+    try { data = text ? JSON.parse(text) : null; } catch (_) { /* 非 JSON 响应交由状态断言报告，不直接打印可能敏感的正文。 */ }
     return { status: response.status, data };
   }
   async session() {
@@ -243,7 +244,7 @@ async function fullCheck() {
   if (process.argv.includes('--restart-check')) await restartCheck(); else await fullCheck();
   console.log(`\n${passed}/${passed} backend HTTP checks passed.`);
 })().catch(error => {
-  // Never print request bodies, cookie values, tokens, usernames, passwords, or credential files.
+  // 不输出请求正文、Cookie、令牌、账号密码或凭据文件，失败时仅报告核验位置和原因。
   console.error(`FAIL ${activeCheck}: ${error instanceof CheckError ? error.message : error.name || '执行失败'}。`);
   process.exitCode = 1;
 });

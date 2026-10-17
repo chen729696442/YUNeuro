@@ -22,6 +22,7 @@ class RequestSizeFilterTest {
     }
 
     @Test void enforcesLimitWhenContentLengthIsUnknown() throws Exception {
+        // 模拟分块传输：请求头没有长度时，仍须依据实际读取的字节数执行上限。
         var request = new MockHttpServletRequest("POST", "/api/experiments") {
             @Override public long getContentLengthLong() { return -1; }
         };

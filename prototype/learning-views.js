@@ -1,4 +1,4 @@
-/* Public learning views. Controllers stay outside Vue's reactive data graph. */
+/* 公开学习视图；实验控制器保留在 Vue 响应式数据之外。 */
 (function (root) {
   'use strict';
   var Vue = root.Vue;
@@ -18,6 +18,7 @@
   function isClassification(dataset) { return ['circle', 'xor', 'spiral'].indexOf(dataset) >= 0; }
   function baseConfig() { return { dataset: 'circle', hidden: [4, 3], activation: 'tanh', learningRate: 0.08, loss: 'bce', seed: 42 }; }
   function exposureKey(plan) { return [plan.baseConfig.dataset, plan.seed, plan.splitInfo.dataVersion, plan.splitInfo.splitVersion].join(':'); }
+  // 记录按数据及划分标识汇总；重置网络不应把已经看过的测试结果伪装成新的盲测。
   function exposureCount(plan) {
     try { var map = JSON.parse(root.localStorage.getItem('jianwei-test-exposure') || '{}'); var count = map[exposureKey(plan)]; return Number.isInteger(count) && count > 0 ? count : 0; }
     catch (_) { return 0; }
@@ -37,6 +38,7 @@
     try {
       var map = JSON.parse(root.localStorage.getItem('jianwei-test-exposure') || '{}');
       if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+      // 合并云端与本机的已知查看次数时保留较大值，避免导入旧存档清除已有警告。
       map[exposureKey(plan)] = Math.max(exposureCount(plan), count);
       root.localStorage.setItem('jianwei-test-exposure', JSON.stringify(map));
       return true;
@@ -86,7 +88,7 @@
 
   Vue.component('comparison-lab', {
     props: { initial: { type: Object, default: null } },
-    // No model, facade, or controller is made reactive (they contain read-only getters).
+    // 模型、只读访问对象和控制器含只读属性，不交给 Vue 2 改写属性为响应式访问器。
     data: function () { return { report: null, history: [] }; },
     created: function () {
       Object.defineProperty(this, '_comparison', { value: null, writable: true, configurable: true });
@@ -138,7 +140,7 @@
       },
       restoreCloudSnapshot: function (snapshot) {
         if (!snapshot || snapshot.format !== 'jianwei-comparison' || snapshot.formatVersion !== 1 || snapshot.engineVersion !== root.NeuroEngine.version) throw new Error('对照存档格式或版本不兼容。');
-        // Construct and validate everything before pausing or replacing the active comparison.
+        // 先构造并完整检查待恢复状态；失败时不暂停、不替换用户当前的对照实验。
         var controller = root.ExperimentSuite.restoreComparison(snapshot.controller);
         var result = controller.report();
         var history = checkedHistory(snapshot.history, result);

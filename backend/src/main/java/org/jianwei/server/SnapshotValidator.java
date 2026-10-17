@@ -4,7 +4,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
-/** Shape/range checks only: accepting a snapshot is not independent numerical verification. */
+/** 仅检查结构、取值范围及字段一致性；快照来自浏览器，校验通过不等于后端独立验证了计算结果。 */
 @Component
 final class SnapshotValidator {
     static final String ENGINE_VERSION = "0.2.0";
@@ -59,6 +59,7 @@ final class SnapshotValidator {
         state(left); state(right);
         int steps = left.path("stepCount").asInt();
         require(steps == right.path("stepCount").asInt(), "左右对照步数不一致。");
+        // 只允许选定的对照因素在两侧不同，其余配置必须与基础配置一致。
         for (String key : Set.of("hidden", "activation", "learningRate", "dataset", "seed", "loss")) {
             if (key.equals(factor)) {
                 require(left.path("config").path(key).equals(options.path("leftValue"))
@@ -71,6 +72,7 @@ final class SnapshotValidator {
         text(controller, "status", Set.of("exploring", "finalized"));
         boolean finalized = "finalized".equals(controller.path("status").asString());
         boolean classification = classification(base);
+        // 已终评的快照必须携带一致的选择记录与测试缓存；这里核对字段关系，不重新计算测试指标。
         if (finalized) {
             JsonNode selection = controller.path("selection"), evaluation = controller.path("finalEvaluation");
             text(selection, "side", Set.of("left", "right"));
@@ -108,6 +110,7 @@ final class SnapshotValidator {
     private void config(JsonNode config, boolean workbench) {
         require(config.isObject(), "缺少实验配置。");
         JsonNode hidden = config.path("hidden");
+        // 工作台遵守界面配置范围；对照案例额外允许无隐藏层的线性基线和单神经元网络。
         require(hidden.isArray() && hidden.size() >= (workbench ? 1 : 0) && hidden.size() <= 3, "隐藏层数量无效。");
         for (int i = 0; i < hidden.size(); i++) integer(hidden.get(i), workbench ? 2 : 1, 8);
         text(config, "dataset", DATASETS); text(config, "activation", ACTIVATIONS);
@@ -123,6 +126,7 @@ final class SnapshotValidator {
         JsonNode config = state.path("config");
         config(config, false);
         boolean cfd = "cfd".equals(config.path("dataset").asString());
+        // CFD 按完整工况分组划分，其余合成数据使用固定比例划分；版本必须与计算引擎匹配。
         text(state, "dataVersion", Set.of(cfd ? "parallel-plate-fdm-v1" : "synthetic-v2"));
         text(state, "splitVersion", Set.of(cfd ? "group-8-2-2-v1" : "fixed-60-20-20-v1"));
         int steps = integer(state.path("stepCount"), 0, 10000);
@@ -166,6 +170,7 @@ final class SnapshotValidator {
 
     private boolean classification(JsonNode config) { return Set.of("circle", "xor", "spiral").contains(config.path("dataset").asString("")); }
     private void validateTree(JsonNode node, int depth, int[] count) {
+        // 未知扩展字段也参与遍历，限制整体复杂度并阻止非有限数值进入实验 JSON 快照。
         require(depth <= 48 && ++count[0] <= 200000, "实验快照的嵌套或节点数量超出支持范围。");
         if (node.isNumber()) require(Double.isFinite(node.asDouble(Double.NaN)), "快照不能包含非有限数值。");
         if (node.isContainer()) {

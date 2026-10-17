@@ -49,7 +49,7 @@ class ExperimentService {
         if (serialized.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 950 * 1024) {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "snapshot_too_large", "实验快照过大，请缩短训练历史后重试。");
         }
-        // Serialize concurrent saves for this account so two requests cannot bypass the quota.
+        // 在事务内锁定账号记录，使同一账号的并发保存依次检查配额，避免同时越过数量限制。
         jdbc.queryForObject("SELECT id FROM users WHERE id = ? FOR UPDATE", Long.class, owner);
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM experiments WHERE owner_id = ?", Integer.class, owner);
         if (count != null && count >= MAX_EXPERIMENTS) {
@@ -62,6 +62,7 @@ class ExperimentService {
     }
 
     Detail get(long owner, String id) {
+        // 将所有者条件写入查询；无法访问的记录与不存在的记录统一返回 404，避免泄露其他账号的档案。
         return jdbc.query("SELECT id, title, kind, snapshot, created_at FROM experiments WHERE id = ? AND owner_id = ?",
                 (rs, row) -> new Detail(rs.getString("id"), rs.getString("title"), rs.getString("kind"),
                         mapper.readTree(rs.getString("snapshot")), createdAt(rs), "browser-reported"), id, owner)
@@ -82,7 +83,7 @@ class ExperimentService {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        // Copy once. Public access never re-reads a mutable private snapshot or account information.
+        // 分享时复制一次标题和快照，公开读取仅访问这份副本，不返回私人档案的所有者信息。
         jdbc.update("INSERT INTO shares(token, experiment_id, title, kind, snapshot) SELECT ?, id, title, kind, snapshot FROM experiments WHERE id = ? AND owner_id = ?",
                 token, id, owner);
         return link(token);
@@ -103,6 +104,7 @@ class ExperimentService {
     }
 
     private void lockOwnedExperiment(long owner, String id) {
+        // 分享与撤销先校验所有权并锁行，保证同一实验的分享操作在事务中按顺序完成。
         var owned = jdbc.query("SELECT id FROM experiments WHERE id = ? AND owner_id = ? FOR UPDATE",
                 (rs, row) -> rs.getString(1), id, owner);
         if (owned.isEmpty()) throw ApiException.notFound();

@@ -1,7 +1,7 @@
 'use strict';
 
-// The application and numerical checks need no npm packages.
-// UI checks additionally need Playwright, installed Chrome and a running server.
+// 页面运行与数值核验无需安装 npm 依赖。
+// 界面核验另需 Playwright、本机 Chrome 和已经启动的页面服务。
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const args = process.argv.slice(2);

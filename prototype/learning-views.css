@@ -1,4 +1,4 @@
-/* Public cases, controlled comparisons and the CFD surrogate workflow. */
+/* 公共案例、受控对照实验与 CFD 代理模型流程的专用布局。 */
 .learning-view{min-width:0;padding-bottom:30px;color:var(--ink,#26334a)}
 .learning-view .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .lv-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;margin:1px 0 24px}.lv-eyebrow{display:block;color:#8b81b1;font-size:calc(10px * var(--ui-font-scale, 1));letter-spacing:1.4px;font-weight:600;margin-bottom:9px}.lv-intro h2{font-size:calc(21px * var(--ui-font-scale, 1));line-height:1.5;color:#34405a}.lv-intro p{font-size:calc(12px * var(--ui-font-scale, 1));line-height:1.9;color:#8591a4;margin-top:9px;max-width:740px}.lv-count{color:#8b80b0;font-size:calc(11px * var(--ui-font-scale, 1));white-space:nowrap;margin-top:29px}.lv-pill{display:inline-flex;align-items:center;background:#f3f1fb;color:#8474b1;font-size:calc(10px * var(--ui-font-scale, 1));line-height:1.6;padding:4px 8px;border-radius:5px;flex-shrink:0}.lv-intro>.lv-pill{margin-top:25px}

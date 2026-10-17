@@ -66,6 +66,29 @@ java -jar backend/target/jianwei-server-0.3.0.jar
 
 Flyway 首次启动执行 V1、V2，之后检查已应用迁移。不要修改已经应用的迁移；后续表变更新增版本。关闭 Flyway clean，不自动删库。
 
+### 2026-10-17 中文注释维护的旧库升级
+
+本次将 V2 的三条英文注释改为中文，四条 SQL 语句完全未变，但 Flyway 校验值由 `1917213299` 变为 `435701376`。**首次安装无需处理**；已经应用旧 V2 的库须在启动新构建前完成一次维护。这是已记录的注释维护例外，后续表结构变化仍必须新增迁移。
+
+先停止所有连接该库的应用写入并备份数据库。使用本项目 Windows 本地环境时，在仓库根目录执行：
+
+```powershell
+pwsh -File scripts/stop-local.ps1
+pwsh -File scripts/stop-local.ps1 -Port 8081
+# 默认只检查，不修改迁移历史：
+pwsh -File scripts/repair-comment-checksum.ps1 -TestDatabase
+# 测试库核验后，再处理本地正式库：
+pwsh -File scripts/repair-comment-checksum.ps1 -TestDatabase -Apply
+pwsh -File scripts/repair-comment-checksum.ps1 -Apply
+pwsh -File scripts/start-local.ps1
+```
+
+显式工具只接受已知的两个成功迁移、准确的旧校验值及当前中文脚本；存在失败、缺失、其他版本或其他校验问题时拒绝执行。它调用项目同版本 Flyway 的 `repair()`，随后再次验证，并比较三个业务表的内容摘要；不会在应用启动时自动修复。迁移历史元数据备份位于被忽略的 `.local/migration-repairs/`，它**不替代完整数据库备份**。重复执行已修复版本不再修改记录。
+
+维护后，迁移历史与本次中文脚本对应；回退代码也需规划数据库版本，不能直接启动含旧英文 V2 的构建。
+
+其他部署可用项目 Maven 依赖 classpath 运行 `backend/scripts/RepairCommentChecksum.java`：无参数只检查，`--apply` 才执行；从仓库根目录启动，通过 `JIANWEI_DB_URL`、`JIANWEI_DB_USERNAME`、`JIANWEI_DB_PASSWORD` 的私有进程环境提供连接，不把凭据放入命令行。该路径尚未跨系统实测。切勿关闭 Flyway 校验、清库或对任意报错直接执行通用 repair；其行为还可能移除失败记录或标记缺失迁移，详见 [Flyway 官方说明](https://documentation.red-gate.com/flyway/reference/commands/repair)。
+
 快照最终列类型为 **LONGTEXT + JSON_VALID 约束**。真实测试发现 MySQL 二进制 JSON 的数值重编码会使部分浏览器双精度权重变化一个 ULP；V2 将快照改为文本，保留后续上传的十进制数值。迁移不会恢复旧 JSON 列已经丢失的精度。API 往返和重启检查要求数值精确一致，没有用放宽容差掩盖问题。
 
 工作台格式 `jianwei-experiment/2`，对照格式 `jianwei-comparison/1`；数值引擎版本仍为 `0.2.0`，不等于产品版本。保存包含权重、配置、历史、选择和冻结缓存，不是每个训练步骤的完整计算轨迹。工作台可选 `testExposureCount` 与本机记录取最大值；旧格式没有该字段时不能推断此前未看过测试。

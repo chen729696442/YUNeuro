@@ -142,7 +142,7 @@ check('只有人工选定侧被测试，记录选择前验证结果并冻结双�
   experiment.step(12);
   const before = experiment.report();
   assert.deepEqual(calls, []);
-  // Intentionally select a side explicitly; there is no automatic winner or test-based choice.
+  // 刻意显式选择一侧：不自动判定赢家，也不依据测试结果选择模型。
   const final = experiment.finalize('right');
   assert.deepEqual(calls, ['right']);
   assert.equal(final.status, 'finalized');

@@ -7,6 +7,7 @@ class BoundedPasswordEncoderTest {
     private final BoundedPasswordEncoder encoder = new BoundedPasswordEncoder(4);
 
     @Test void doesNotAuthenticateAnOverlongPasswordSharingTheSame72BytePrefix() {
+        // 超长密码即使前 72 字节与正确密码相同，也必须拒绝登录。
         String password = "x".repeat(72);
         String encoded = encoder.encode(password);
         assertTrue(encoder.matches(password, encoded));

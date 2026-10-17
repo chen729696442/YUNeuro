@@ -138,7 +138,7 @@ check('已训练权重造成数值溢出时不允许恢复为可运行对照', (
   assert.throws(() => Suite.restoreComparison(state));
 });
 
-// Exercise the real Vue component methods without mounting the UI or requiring browser dependencies.
+// 直接检查真实 Vue 组件的方法，无需挂载界面或安装浏览器依赖。
 const components = {};
 const storage = new Map();
 let blockedStorage = false;
@@ -216,7 +216,7 @@ check('恢复冻结组件保留选择、终评及测试暴露警告，不增加�
   const first = component(); first.advance(2); first.choose('right'); first.finalize();
   const snapshot = clone(first.exportCloudSnapshot());
   assert.equal(snapshot.testExposureCount, 1);
-  storage.clear(); // A different browser starts with no local exposure history.
+  storage.clear(); // 模拟另一浏览器：本机还没有测试结果查看记录。
   const restored = component();
   observeRestoration(calls => {
     restored.restoreCloudSnapshot(snapshot);

@@ -3,7 +3,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Local credentials and machine-specific configuration
+# 本机凭据与机器专用配置，不上传到仓库
 .env
 .env.*
 !.env.example
@@ -16,7 +16,7 @@ Thumbs.db
 .local/
 backend/target/
 
-# Generated checks and obsolete draft screenshots (keep the selected v0.2 previews)
+# 忽略检查产物及废弃草稿截图，保留已选定的版本预览
 coverage/
 test-results/
 playwright-report/

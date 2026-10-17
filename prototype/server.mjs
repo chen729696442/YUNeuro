@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png' };
-// A fixed local upstream keeps the development page and session cookies same-origin.
-// Browser training works without Java; archive operations receive a clear 502 instead.
+// 固定代理到本机 Java 服务，使开发页面、会话 Cookie 和 CSRF 请求保持同源。
+// Java 离线时云档案明确返回 502；浏览器内的训练与本地实验仍可独立使用。
 function proxyApi(req, res, url) {
   const upstream = http.request({
     hostname: '127.0.0.1', port: 8080, method: req.method,
@@ -30,6 +30,7 @@ const server = http.createServer((req,res) => {
     const url = new URL(req.url, 'http://localhost');
     const pathname = decodeURIComponent(url.pathname);
     if (pathname === '/api' || pathname.startsWith('/api/')) { proxyApi(req, res, url); return; }
+    // 先解析规范路径，再检查是否仍在静态根目录内，避免通过 ../ 读取其他目录。
     const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
     if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); res.end('Forbidden'); return; }
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end('Not found'); return; }

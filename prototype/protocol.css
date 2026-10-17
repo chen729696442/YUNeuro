@@ -1,4 +1,4 @@
-/* Keep the original laboratory palette; use explicit split and evaluation hierarchy. */
+/* 沿用实验室配色，以明确的视觉层级区分数据划分、训练观察与最终评估。 */
 .protocol-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid #e8ebf2;border-radius:12px;margin:14px 0 20px}
 .protocol-strip>div{padding:15px 20px;display:grid;grid-template-columns:28px 1fr;gap:4px 10px;align-items:center;min-width:0}
 .protocol-strip>div+div{border-left:1px solid #e8ebf2}

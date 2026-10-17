@@ -1,10 +1,11 @@
-# PowerShell 7, Windows x64. Installs only inside .local; no Windows service or global PATH changes.
+# 适用于 PowerShell 7 / Windows x64；只安装到 .local，不注册服务或修改全局 PATH。
 [CmdletBinding()]
 param([switch]$SkipDownloads, [string]$MysqlAsciiAlias='')
 . (Join-Path $PSScriptRoot 'local-common.ps1')
 if (!$IsWindows -or ![Environment]::Is64BitOperatingSystem) { throw 'This helper supports Windows x64 with PowerShell 7.' }
 New-Item -ItemType Directory -Force -Path $ToolRoot | Out-Null
 
+# 固定下载版本与归档摘要，避免同一份源码随下载日期得到不同的工具环境。
 $packages = @(
     @{ name='Temurin JDK 21'; archive='jdk.zip'; binary=(Join-Path $JavaHomePath 'bin/java.exe'); algorithm='SHA256';
        hash='f9d6e191ab098c0d416e7d588a24420a8621cd2f4720dab2459b8b7b2d2d8b4e';
@@ -31,8 +32,8 @@ foreach ($package in $packages) {
     if (!(Test-Path -LiteralPath $package.binary)) { throw "Missing expected binary after extracting $($package.name)." }
 }
 
-# MySQL's Windows native path handling cannot reliably use a UTF-8 Chinese basedir.
-# A junction points to .local; it does not copy or move the project or database.
+# MySQL 的 Windows 原生路径处理不能可靠使用 UTF-8 中文 basedir。
+# 用 ASCII 目录联接指向 .local；联接不复制或移动项目和数据库。
 if ($LocalRoot -match '^[\x00-\x7F]+$') { $mysqlAccessRoot = $LocalRoot }
 else {
     if (!$MysqlAsciiAlias) {
@@ -53,6 +54,7 @@ else {
 }
 $bootstrapPath = Join-Path $MysqlRoot 'bootstrap.sql'
 if (Test-Path -LiteralPath $RuntimePath) {
+    # 已有凭据时优先复用；数据存在但安装不完整则停止，不重新初始化覆盖数据。
     $runtime = Get-Content -LiteralPath $RuntimePath -Raw | ConvertFrom-Json -AsHashtable
     $runtime.mysqlAccessRoot = $mysqlAccessRoot
     $runtime | ConvertTo-Json | Set-Content -LiteralPath $RuntimePath -Encoding utf8
@@ -82,9 +84,9 @@ protocol=tcp
 user=jianwei_shutdown
 password=$adminSecret
 "@ | Set-Content -LiteralPath (Join-Path $MysqlRoot 'admin.cnf') -Encoding utf8
-    # Retain the random local root credential separately; it is not used by the app or shutdown helper.
+    # 单独保留随机生成的本地 root 凭据；应用和正常关闭工具均不使用该账号。
     [IO.File]::WriteAllText((Join-Path $MysqlRoot 'root-secret.txt'), $rootSecret, [Text.UTF8Encoding]::new($false))
-    # Secrets contain only random hex digits. This ignored file is removed after startup.
+    # 密码只含随机十六进制字符，避免 SQL 拼接歧义；被忽略的引导文件在启动后删除。
     @"
 ALTER USER 'root'@'localhost' IDENTIFIED BY '$rootSecret';
 CREATE USER 'jianwei_shutdown'@'127.0.0.1' IDENTIFIED BY '$adminSecret';

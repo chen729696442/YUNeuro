@@ -1,6 +1,6 @@
 'use strict';
 
-// Run from any directory: node /absolute/path/to/prototype/verify-engine.cjs
+// 可从任意目录运行：node <项目绝对路径>/prototype/verify-engine.cjs。
 const assert = require('node:assert/strict');
 const NeuroEngine = require('./engine.js');
 const epsilon = 1e-6;
@@ -24,7 +24,7 @@ for (const activation of ['tanh', 'relu', 'sigmoid']) {
 
   for (let index = 0; index < model.data.length && samples < 3; index += 1) {
     const trace = model.trace(index);
-    // Central differences are inappropriate at ReLU's non-differentiable zero.
+    // ReLU 在零点不可导，此处不使用跨越零点的中心差分核对导数。
     if (activation === 'relu' && trace.zs.slice(0, -1).some(layer =>
       layer.some(value => Math.abs(value) < 1e-5))) continue;
     samples += 1;
@@ -104,7 +104,7 @@ for (const dataset of ['circle', 'xor', 'spiral']) {
   report.training.push({ dataset, initial, final });
 }
 
-// Every generated observation belongs to exactly one deterministic split.
+// 每条生成的观测只属于一个确定性集合，三个集合之间不得重叠。
 for (const dataset of ['circle', 'xor', 'spiral', 'regression', 'outliers']) {
   const model = NeuroEngine.create({ dataset, seed: 42 });
   const twin = NeuroEngine.create({ dataset, seed: 42, activation: 'relu', learningRate: 0.03,
@@ -127,7 +127,7 @@ for (const dataset of ['circle', 'xor', 'spiral', 'regression', 'outliers']) {
   if (dataset === 'outliers') assert.equal(all.filter(sample => sample.isOutlier).length, 8);
   report.splits.push({ dataset, counts: model.splitInfo.counts, stratified: model.splitInfo.stratified });
 
-  // Modifying held-out observations must not change even one training update.
+  // 修改留出观测不得影响任何一次训练参数更新，以核对梯度没有读取留出集合。
   const altered = NeuroEngine.create({ dataset, seed: 42 });
   for (const split of [altered.splits.validation, altered.splits.test]) {
     for (const sample of split) {
@@ -143,7 +143,7 @@ for (const dataset of ['circle', 'xor', 'spiral', 'regression', 'outliers']) {
   report.isolation.push(dataset);
 }
 
-// Check both regression losses against every parameter, avoiding MAE's zero residual.
+// 对每个参数检查两种回归损失的梯度，避开 MAE 残差为零的不可导点。
 for (const loss of ['mse', 'mae']) {
   const model = NeuroEngine.create({ dataset: 'regression', hidden: [3], loss, seed: 42 });
   const before = JSON.stringify([model.weights, model.biases]);
@@ -193,7 +193,7 @@ for (const dataset of ['regression', 'outliers']) {
   }
 }
 
-// CFD observations are split by whole physical condition, never by spatial node.
+// CFD 观测按完整物理工况划分，不能按空间节点随机拆分。
 {
   const model = NeuroEngine.create({ dataset: 'cfd', seed: 42, loss: 'mse' });
   const altered = NeuroEngine.create({ dataset: 'cfd', seed: 42, loss: 'mse' });

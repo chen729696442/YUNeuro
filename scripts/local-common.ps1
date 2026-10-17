@@ -1,4 +1,4 @@
-# Shared helpers for the optional Windows local Java/MySQL installation.
+# Windows 本地 Java / MySQL 工具共用函数，所有机器配置保存在被忽略的 .local 中。
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
@@ -28,10 +28,11 @@ function Save-ProcessState($Process, [string]$StatePath) {
 }
 
 function Get-OwnedProcess([string]$StatePath) {
+    # 同时核对路径与启动时间，避免系统复用 PID 后误认并停止其他程序。
     if (!(Test-Path -LiteralPath $StatePath)) { return $null }
     $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
     $found = Get-Process -Id $state.pid -ErrorAction SilentlyContinue
-    # PowerShell 7.5+ converts ISO JSON dates to DateTime automatically.
+    # PowerShell 7.5 起会把 JSON 的 ISO 日期自动转为 DateTime，需统一比较 UTC 时钟刻度。
     $recordedStart = if ($state.startedUtc -is [datetime]) { $state.startedUtc.ToUniversalTime().Ticks }
         else { [datetimeoffset]::Parse($state.startedUtc).UtcTicks }
     if ($found -and $found.Path -eq $state.executable -and
@@ -60,10 +61,10 @@ function Start-LocalMysql([string]$InitFile = '') {
     $admin = Join-Path $mysqlBinary 'mysql.exe'
     $adminConfig = Join-Path $mysqlAccess 'admin.cnf'
     for ($attempt = 0; $attempt -lt 120; $attempt++) {
-        # mysqladmin ping also returns success for Access denied; require a real authenticated query.
+        # mysqladmin ping 在认证失败时也可能返回成功，必须用实际通过认证的查询判断就绪。
         & $admin "--defaults-extra-file=$adminConfig" --batch --skip-column-names --execute='SELECT 1' 2>$null | Out-Null
         if ($LASTEXITCODE -eq 0) {
-            # Windows mysqld uses a supervisor and a server child. Track the actual server.
+            # Windows mysqld 包含监护父进程与服务子进程，应记录真正监听端口的服务进程。
             $pidFile = Join-Path $MysqlRoot 'server.pid'
             if (Test-Path -LiteralPath $pidFile) {
                 $serverPid = (Get-Content -LiteralPath $pidFile -Raw).Trim()
@@ -80,6 +81,7 @@ function Start-LocalMysql([string]$InitFile = '') {
 }
 
 function Invoke-LocalMaven([string[]]$Goals) {
+    # 只临时设置当前进程的 JAVA_HOME，构建结束后恢复原值，不修改系统环境。
     $previousJava = $env:JAVA_HOME
     try {
         $env:JAVA_HOME = $JavaHomePath

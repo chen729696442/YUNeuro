@@ -1,4 +1,4 @@
-/* A small, inspectable MLP. All displayed values come from these calculations. */
+/* 可逐步检查的小型多层感知机；界面展示的数值均来自本内核的实际计算。 */
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -22,12 +22,13 @@
   }
 
   function sigmoid(value) {
+    // 按输入正负改写等价公式，避免对很大的正数直接求指数而溢出。
     if (value >= 0) return 1 / (1 + Math.exp(-value));
     var exponential = Math.exp(value);
     return exponential / (1 + exponential);
   }
 
-  // BCE is evaluated directly on the logit, without log(0) or probability clipping.
+  // 二元交叉熵直接用输出层的未激活值计算，避免 log(0)，也无需裁剪概率。
   function binaryLoss(logit, label) {
     return Math.max(logit, 0) - label * logit + Math.log1p(Math.exp(-Math.abs(logit)));
   }
@@ -39,7 +40,7 @@
   }
 
   function derivative(value, output, name) {
-    if (name === 'relu') return value > 0 ? 1 : 0; // Chosen subgradient at zero: 0.
+    if (name === 'relu') return value > 0 ? 1 : 0; // 在不可导的零点处约定使用次梯度 0。
     if (name === 'sigmoid') return output * (1 - output);
     return 1 - output * output;
   }
@@ -55,7 +56,7 @@
         var coordinate = -1 + index * 2 / (count - 1);
         x = [coordinate, 0];
         y = 0.65 * Math.sin(Math.PI * coordinate) + 0.35 * coordinate + (random() - 0.5) * 0.12;
-        // Eight fixed target corruptions (5%), generated before any split.
+        // 在划分集合前，固定给 8 个样本（占 5%）添加目标值扰动。
         isOutlier = name === 'outliers' && index % 20 === 7;
         if (isOutlier) y += (Math.floor(index / 20) % 2 === 0 ? 1 : -1) * 1.6;
       } else if (name === 'xor') {
@@ -63,7 +64,7 @@
         var first = (0.15 + random() * 0.8) * (quadrant < 2 ? -1 : 1);
         var second = (0.15 + random() * 0.8) * (quadrant % 2 === 0 ? -1 : 1);
         x = [first, second];
-        // Sign encodes a Boolean feature; XOR is 1 exactly when the signs differ.
+        // 输入的符号代表布尔值；两输入异号时，异或标签恰好为 1。
         y = first * second < 0 ? 1 : 0;
       } else if (name === 'spiral') {
         var arm = index % 2;
@@ -96,6 +97,7 @@
   }
 
   function splitData(samples, classification, random) {
+    // 分类按标签分层后各自划分，避免小样本中某集合的类别比例偶然失衡。
     var splits = { train: [], validation: [], test: [] };
     var groups = classification ? [samples.filter(function (s) { return s.y === 0; }), samples.filter(function (s) { return s.y === 1; })] : [samples];
     groups.forEach(function (group) {
@@ -138,7 +140,7 @@
     if (!Number.isFinite(learningRate) || learningRate <= 0) throw new Error('Learning rate must be positive and finite.');
     if (!Number.isFinite(seed)) throw new Error('Seed must be finite.');
 
-    // Data, split and parameter streams are independent of activation, loss and LR.
+    // 数据生成、集合划分和参数初始化使用独立随机流，不随激活函数、损失或学习率改变。
     var dataSeed = ((seed >>> 0) ^ 0x9E3779B9) >>> 0;
     var splitSeed = ((seed >>> 0) ^ 0x85EBCA6B) >>> 0;
     var generated = dataset === 'cfd' ? cfdDataset(seed >>> 0) : null;
@@ -174,6 +176,7 @@
     var layers = [2].concat(hidden, [1]);
     var weights = [];
     var biases = [];
+    // weights[层][目标神经元][来源神经元]；均匀初始化的尺度同时考虑输入与输出节点数。
     for (var layer = 0; layer < layers.length - 1; layer += 1) {
       var scale = Math.sqrt(6 / (layers[layer] + layers[layer + 1]));
       var matrix = [];
@@ -238,9 +241,11 @@
       var last = weights.length - 1;
       var deltas = new Array(weights.length);
       var residual = result.activations[last + 1][0] - sample.y;
-      // Linear regression: d(e^2)/dz=2e; d|e|/dz=sign(e), with 0 at e=0.
+      // 线性回归输出满足 d(e²)/dz=2e、d|e|/dz=sign(e)，残差为零时取 0。
+      // 分类的 Sigmoid 与交叉熵合并求导后为预测概率减标签，不再额外乘 Sigmoid 导数。
       deltas[last] = [classification ? residual : lossName === 'mse' ? 2 * residual : Math.sign(residual)];
       for (var l = last - 1; l >= 0; l -= 1) {
+        // 链式法则：先汇总下游误差信号，再乘当前神经元的局部激活导数。
         deltas[l] = [];
         for (var j = 0; j < layers[l + 1]; j += 1) {
           var upstream = 0;
@@ -325,6 +330,7 @@
       return evaluate(splits[split]);
     };
     engine.finalize = function () {
+      // 首次终评缓存测试指标并冻结训练；重复调用只返回缓存，不重新评价测试集。
       if (!finalized) {
         var result = evaluate(splits.test);
         if (!Number.isFinite(result.loss) || !Number.isFinite(result.mae) || !Number.isFinite(result.rmse)) throw new Error('Cannot finalize a model with non-finite test metrics.');
@@ -340,7 +346,7 @@
         return matrix.map(function (row) { return row.map(function () { return 0; }); });
       });
       var batchBiases = biases.map(function (vector) { return vector.map(function () { return 0; }); });
-      // All sample gradients use the same parameter snapshot. Update only after averaging.
+      // 全部训练样本在同一组参数上求梯度；先取全批次平均，再统一更新参数。
       for (var n = 0; n < data.length; n += 1) {
         var gradients = backward(data[n], forward(data[n].x));
         for (var l = 0; l < weights.length; l += 1) {
@@ -388,12 +394,13 @@
         var metric = state.testMetrics;
         if (!metric || metric.step !== state.stepCount || !Number.isFinite(metric.loss) || metric.loss < 0 || !Number.isFinite(metric.mae) || metric.mae < 0 || !Number.isFinite(metric.rmse) || metric.rmse < 0 || (classification ? !Number.isFinite(metric.accuracy) || metric.accuracy < 0 || metric.accuracy > 1 : metric.accuracy !== null)) invalid();
       } else if (state.testMetrics !== null) invalid();
-      // Validation is complete before any existing parameter is changed.
+      // 全部版本、维度和有限数值检查通过后才写入，防止失败导入留下半更新状态。
       weights.forEach(function (matrix, l) { matrix.forEach(function (row, j) { row.forEach(function (_, i) { row[i] = state.weights[l][j][i]; }); }); });
       biases.forEach(function (vector, l) { vector.forEach(function (_, j) { vector[j] = state.biases[l][j]; }); });
       engine.learningRate = config.learningRate;
       engine.stepCount = state.stepCount;
       finalized = state.finalized;
+      // 恢复冻结记录时直接复制已保存的终评缓存，不能通过再次终评重建它。
       testMetrics = finalized ? Object.freeze(copy(state.testMetrics)) : null;
       return engine;
     };

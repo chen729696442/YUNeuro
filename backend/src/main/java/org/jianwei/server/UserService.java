@@ -54,6 +54,7 @@ class UserService implements UserDetailsService {
         if (username == null || !username.matches("[A-Za-z0-9_-]{3,32}")) {
             throw ApiException.badRequest("用户名须为 3–32 位英文字母、数字、下划线或短横线，忽略大小写。");
         }
+        // BCrypt 的长度上限按编码后的字节计算；中文等多字节字符不能只按字符串长度判断。
         if (password == null || password.length() < 10
                 || password.getBytes(StandardCharsets.UTF_8).length > 72 || password.indexOf('\0') >= 0) {
             throw ApiException.badRequest("密码至少 10 个字符，UTF-8 编码不超过 72 字节，且不能包含空字符。");

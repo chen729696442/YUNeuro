@@ -4,7 +4,7 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/** Apply the same byte boundary during login, avoiding BCrypt's 72-byte prefix equivalence. */
+/** 注册与登录统一限制 UTF-8 字节数，避免 BCrypt 将前 72 字节相同的超长密码视为等价密码。 */
 final class BoundedPasswordEncoder implements PasswordEncoder {
     private final BCryptPasswordEncoder delegate;
 

@@ -1,11 +1,14 @@
 (function () {
   'use strict';
   if (!window.Vue || !window.NeuroEngine) { document.getElementById('load-error').hidden = false; return; }
+  // 计算引擎保留在闭包中，避免 Vue 把整组权重变成响应式对象；界面通过 refresh 同步观测值。
   let engine = NeuroEngine.create({ hidden:[4,3], activation:'tanh', learningRate:0.08, dataset:'circle', seed:42, loss:'bce' });
+  // 开发时只记录训练与验证指标；测试指标必须等到冻结模型后再计算。
   const observation = () => ({...engine.metrics(),validation:engine.metrics('validation')});
   const initialHistory = [observation()];
-  // Load a genuinely computed example. Reset always returns to the initial parameters.
+  // 首屏示例真实训练 600 步，并非预制曲线；重置时仍从种子对应的初始参数开始。
   for (let i=0;i<600;i++) { const m=engine.step(); if(m.step%4===0) initialHistory.push(observation()); }
+  // 图谱卡片仅解释连接结构；这里生成的示意图不代表 CNN、RNN 或 Transformer 已实现训练。
   const diagram = (body) => '<svg viewBox="0 0 330 130" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">'+body+'</svg>';
   const circle = (x,y,r=9,fill='#f0eafb') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#b7a3dd" stroke-width="1.4"/>`;
   const networkDiagram = () => {
@@ -74,6 +77,7 @@
     },
     watch:{
       functionTab(){this.functionInput=.8;},
+      // 弹窗打开后接管焦点，关闭后返回原触发控件，配合下方的 Tab 循环支持键盘访问。
       modal(value,old){if(value&&!old)this._returnFocus=document.activeElement;document.body.style.overflow=value?'hidden':'';if(value)this.$nextTick(()=>this.$refs.dialog?.focus());else this._returnFocus?.focus();},
       traceStage(){this.updateBatchGradient();}
     },
@@ -86,6 +90,7 @@
       this._fontOutside=(event)=>{if(this.fontPanelOpen&&!this.$refs.fontSettings?.contains(event.target))this.fontPanelOpen=false;};
       this._fontEscape=(event)=>{if(event.key==='Escape'&&this.fontPanelOpen){event.stopPropagation();this.closeFontPanel();}};
       document.addEventListener('pointerdown',this._fontOutside);document.addEventListener('keydown',this._fontEscape);
+      // Tab 和 Shift+Tab 在弹窗内首尾循环；Escape 与关闭按钮执行相同的退出流程。
       this._keydown=(e)=>{if(!this.modal)return;if(e.key==='Escape'){this.closeModal();return;}if(e.key==='Tab'){const nodes=[...this.$refs.dialog.querySelectorAll('button:not(:disabled),a[href],input,select,[tabindex="0"]')];if(!nodes.length){e.preventDefault();return;}const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===this.$refs.dialog)){last.focus();e.preventDefault();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===this.$refs.dialog)){first.focus();e.preventDefault();}}};document.addEventListener('keydown',this._keydown);
     },
     beforeDestroy(){this.pause();window.removeEventListener('resize',this._resize);document.removeEventListener('keydown',this._keydown);document.removeEventListener('pointerdown',this._fontOutside);document.removeEventListener('keydown',this._fontEscape);},
@@ -108,6 +113,8 @@
       selectNode(l,j){this.selected={layer:l,node:j};if(this.view==='backprop')this.updateBatchGradient();},
       refresh(record=true){this.metrics=engine.metrics();this.validation=engine.metrics('validation');this.trace=engine.trace(this.sampleIndex);this.splitInfo=engine.splitInfo;this.finalized=engine.finalized;this.testMetrics=engine.testMetrics;this.revision++;if(record){const m=observation();if(this.history[this.history.length-1]?.step===m.step)this.history.splice(this.history.length-1,1,m);else this.history.push(m);if(this.history.length>2000)this.history.splice(1,1);}if(!Number.isFinite(this.metrics.loss)){this.pause();this.notify('出现数值异常，请重置实验或降低学习率。');}this.$nextTick(()=>this.drawDecision());},
       pause(){this.running=false;clearTimeout(this._trainingTimer);},
+      // 每轮最多训练 8 步，再把控制权交回事件循环，使暂停、配置和页面绘制有机会响应。
+      // 到达 10,000 步或发生数值异常时停止调度；冻结模型不能继续训练。
       toggleTraining(){if(this.running){this.pause();return;}if(engine.finalized){this.notify('模型已冻结；修改配置或重置将建立新实验。');return;}if(engine.stepCount>=10000){this.notify('已达到 10,000 步上限，请重置后探索。');return;}this.running=true;const tick=()=>{if(!this.running)return;try{for(let i=0;i<8&&engine.stepCount<10000;i++)engine.step();this.refresh();if(engine.stepCount>=10000){this.pause();return;}this._trainingTimer=setTimeout(tick,90);}catch(e){this.pause();this.notify('训练失败：'+e.message);}};tick();},
       singleStep(){this.pause();if(engine.finalized){this.notify('最终评估后模型已冻结，不能继续更新。');return false;}if(engine.stepCount>=10000){this.notify('已达到步数上限，请重置实验。');return false;}engine.step();this.refresh();return true;},
       resetExperiment(){this.pause();this.exampleLoaded=false;try{this.config.seed=Math.max(1,Math.min(999999,Math.trunc(Number(this.config.seed)||42)));engine=NeuroEngine.create({...this.config,hidden:this.config.hidden.slice()});this.selected={layer:1,node:Math.min(this.selected.node,this.config.hidden[0]-1)};this.sampleIndex=0;this.plotCondition=0;this.history=[observation()];this.testExposure=this.readTestExposure();this.refresh(false);if(this.view==='backprop')this.updateBatchGradient();}catch(e){this.notify('配置无效：'+e.message);}},
@@ -131,8 +138,10 @@
       updateBatchGradient(){const l=Math.max(1,this.selected.layer)-1,j=this.selected.layer?this.selected.node:0;let g=0;for(let i=0;i<engine.data.length;i++)g+=engine.trace(i).gradWeights[l][j][0]/engine.data.length;this.batchGradient=g;},
       applyBatchStep(){if(this.singleStep()){this.updateBatchGradient();this.notify('已使用训练集执行一次 SGD 更新；显示更新后的参数。');}},
       openModel(model){if(model.key==='mlp')this.setView('lab');else{this.selectedModel=model;this.modal='model';}},
+      // 快照保存当前参数、历史和冻结状态；恢复时直接载入参数，不重新训练或重算测试指标。
       snapshot(){return {format:'jianwei-experiment',formatVersion:2,engineVersion:NeuroEngine.version,config:JSON.parse(JSON.stringify(this.config)),state:engine.exportState(),history:JSON.parse(JSON.stringify(this.history)),sampleIndex:this.sampleIndex};},
       exportExperiment(){const blob=new Blob([JSON.stringify(this.snapshot(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='jianwei-'+this.config.dataset+'-'+engine.stepCount+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);this.notify('实验 JSON 已导出，包含当前参数与真实训练曲线。');},
+      // 文件导入与云端载入共用 restore：先在候选引擎上校验配置、参数和历史，校验通过后再替换当前引擎。
       triggerImport(){this.$refs.importFile.click();},
       async importExperiment(e){const file=e.target.files[0];if(!file)return;try{if(file.size>1024*1024)throw new Error('文件超过 1 MB，请使用本原型导出的实验。');const snapshot=JSON.parse(await file.text());this.restore(snapshot);this.notify(this.finalized?'已导入冻结模型及最终评估。':'实验已导入，可以继续训练。');}catch(err){this.notify(err instanceof SyntaxError?'无法读取 JSON，请检查文件格式。':err.message||'实验文件无效。');}finally{e.target.value='';}},
       restore(s){const fail=()=>{throw new Error('实验文件不兼容或参数无效。旧版无独立数据划分的文件不能迁移。');};if(!s||s.format!=='jianwei-experiment'||s.formatVersion!==2||s.engineVersion!==NeuroEngine.version)fail();const c=s.config;if(!c||!Array.isArray(c.hidden)||c.hidden.length<1||c.hidden.length>3||!c.hidden.every(n=>Number.isInteger(n)&&n>=2&&n<=8)||!['tanh','relu','sigmoid'].includes(c.activation)||!['circle','xor','spiral','regression','outliers','cfd'].includes(c.dataset)||!['bce','mse','mae'].includes(c.loss)||!Number.isFinite(c.learningRate)||c.learningRate<.01||c.learningRate>.3||!Number.isInteger(c.seed)||c.seed<1||c.seed>999999)fail();const candidate=NeuroEngine.create({...c,hidden:c.hidden.slice()});const stateConfig=s.state?.config,expectedConfig=candidate.exportState().config;if(!stateConfig||Object.keys(expectedConfig).some(key=>key==='hidden'?JSON.stringify(stateConfig.hidden)!==JSON.stringify(expectedConfig.hidden):stateConfig[key]!==expectedConfig[key])||Object.keys(stateConfig).length!==Object.keys(expectedConfig).length)fail();if(!Number.isInteger(s.state.stepCount)||s.state.stepCount<0||s.state.stepCount>10000)fail();candidate.loadState(s.state);const validMetric=m=>m&&Number.isFinite(m.loss)&&m.loss>=0&&Number.isFinite(m.mae)&&m.mae>=0&&Number.isFinite(m.rmse)&&m.rmse>=0&&(candidate.task==='classification'?Number.isFinite(m.accuracy)&&m.accuracy>=0&&m.accuracy<=1:m.accuracy===null);if(!Array.isArray(s.history)||s.history.length<1||s.history.length>2000)fail();let prev=-1;for(const m of s.history){if(!Number.isInteger(m.step)||m.step<=prev||m.step>s.state.stepCount||!validMetric(m)||!validMetric(m.validation)||m.validation.step!==m.step)fail();prev=m.step;}this.pause();engine=candidate;this.exampleLoaded=false;this.config={...c,hidden:c.hidden.slice()};this.history=JSON.parse(JSON.stringify(s.history));this.sampleIndex=Number.isInteger(s.sampleIndex)&&s.sampleIndex>=0&&s.sampleIndex<engine.data.length?s.sampleIndex:0;this.selected={layer:1,node:0};this.view='lab';this.modal='';this.testExposure=this.readTestExposure();if(engine.finalized&&this.testExposure===0)this.recordTestExposure();this.refresh(true);},

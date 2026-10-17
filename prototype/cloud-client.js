@@ -1,4 +1,4 @@
-/* Same-origin API client. Session credentials and passwords are never stored locally. */
+/* 同源接口客户端：会话由浏览器 Cookie 管理，密码与会话凭证不写入本地存储。 */
 (function (root) {
   'use strict';
   class CloudError extends Error {
@@ -10,6 +10,7 @@
     async request(path, options = {}) {
       const controller = new AbortController(); let timeout;
       const method = options.method || 'GET', headers = { Accept: 'application/json', ...options.headers };
+      // 写操作携带当前会话的 CSRF 令牌；缺少令牌时先获取会话，不自行拼装认证凭证。
       if (method !== 'GET' && method !== 'HEAD') {
         if (!this.csrfToken) await this.session();
         headers[this.csrfHeaderName] = this.csrfToken;
@@ -32,6 +33,7 @@
         return body;
       } catch (error) {
         if (error instanceof CloudError) throw error;
+        // 超时只表示客户端未收到结果，服务端可能已保存；不自动重试，以免创建重复档案。
         throw new CloudError(error.name === 'AbortError' ? '请求超时。请刷新云档案确认操作结果后再重试。' : '无法连接云端服务。请检查 Java 服务是否启动；本地实验仍可继续。', 0);
       } finally { clearTimeout(timeout); }
     },
@@ -45,6 +47,7 @@
     async login(username, password) {
       await this.session();
       await this.request('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ username, password }).toString() });
+      // 登录成功后服务端会轮换会话及 CSRF 状态，必须重新获取，不能沿用登录前的令牌。
       this.csrfToken = null;
       return this.session();
     },
