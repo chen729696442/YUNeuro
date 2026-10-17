@@ -2,7 +2,23 @@
 
 [中文说明](README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-A public neural-network exploration system. **Version 0.3.1** combines Vue 2 and browser-side JavaScript training with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account.
+## Description
+
+An open-source neural-network visualization lab for public self-directed learning, using interactive small-network training to show network structure, forward computation, backpropagation and parameter changes.
+
+## Target users
+
+- **Deep-learning beginners:** undergraduates with basic mathematics who want to inspect neurons, activation functions, loss functions and gradient updates through actual values.
+- **Independent learners:** members of the public exploring relationships between network settings and training results through cases and controlled comparisons.
+- **Open-source contributors:** developers extending visualizations, learning cases or experiment archives.
+
+## Current status
+
+**Version 0.3.1 is released, runs locally and remains under active development.** Implemented features include small-MLP classification and regression, numerical forward/backward inspection, seven learning cases, single-factor comparisons, a simplified CFD surrogate workflow, local files, personal cloud archives and revocable read-only sharing. See “Implemented and limited” below for details.
+
+**Technology:** Vue 2 and browser-side JavaScript training, with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account. Signed-in users can save and restore workbench and comparison experiments and create read-only shares. The server handles storage and access control; it does not train networks.
+
+CNN, RNN and Transformer currently provide structural explanations only; full public deployment is not complete. The CFD case is limited to fully developed steady laminar flow between parallel plates with fixed geometry and fluid properties. It does not establish complex-flow solving capability. See the [roadmap](docs/ROADMAP.md) for proposed work.
 
 Release notes: [0.2.0 frontend](docs/releases/0.2.0.md), [0.3.0 archives and sharing](docs/releases/0.3.0.md), [0.3.1 maintenance](docs/releases/0.3.1.md). All three are published on [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases). Existing databases need the explicit comment-checksum upgrade described in the maintenance release.
 
