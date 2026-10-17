@@ -11,7 +11,7 @@ if (args.some(arg => arg !== '--ui')) {
 }
 const checks = args.includes('--ui')
   ? ['verify-ui.cjs', 'verify-font-size.cjs']
-  : ['verify-engine.cjs', 'verify-cfd.cjs', 'verify-experiments.cjs'];
+  : ['verify-engine.cjs', 'verify-cfd.cjs', 'verify-experiments.cjs', 'verify-comparison-state.cjs'];
 for (const filename of checks) {
   console.log('\nRunning ' + filename);
   const result = spawnSync(process.execPath, [path.join(__dirname, '..', 'prototype', filename)], {

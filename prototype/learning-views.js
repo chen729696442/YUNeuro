@@ -32,6 +32,32 @@
       return true;
     } catch (_) { return false; }
   }
+  function preserveExposure(plan, count) {
+    if (!count) return true;
+    try {
+      var map = JSON.parse(root.localStorage.getItem('jianwei-test-exposure') || '{}');
+      if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+      map[exposureKey(plan)] = Math.max(exposureCount(plan), count);
+      root.localStorage.setItem('jianwei-test-exposure', JSON.stringify(map));
+      return true;
+    } catch (_) { return false; }
+  }
+  function checkedHistory(history, report) {
+    if (!Array.isArray(history) || !history.length || history.length > 500) throw new Error('对照曲线记录不完整或超出数量限制。');
+    var keys = report.commonMetrics.map(function (metric) { return metric.key; });
+    var previous = -1;
+    history.forEach(function (point) {
+      if (!point || !Number.isInteger(point.step) || point.step <= previous || point.step > report.step) throw new Error('对照曲线步数无效。');
+      previous = point.step;
+      ['left', 'right'].forEach(function (side) {
+        var scores = point[side];
+        if (!scores || Object.keys(scores).length !== keys.length || keys.some(function (key) { return !Number.isFinite(scores[key]) || scores[key] < 0 || (key === 'valAccuracy' && scores[key] > 1); })) throw new Error('对照曲线包含无效指标。');
+      });
+    });
+    var last = history[history.length - 1];
+    if (history[0].step !== 0 || last.step !== report.step || ['left', 'right'].some(function (side) { return keys.some(function (key) { return last[side][key] !== report[side].scores[key]; }); })) throw new Error('对照曲线与当前模型不一致。');
+    return copy(history);
+  }
 
   Vue.component('case-library', {
     data: function () { return { cases: root.ExperimentSuite ? root.ExperimentSuite.cases : [], category: '全部', expanded: '' }; },
@@ -101,6 +127,34 @@
       format: number,
       score: function (side, metric) { var value = side.scores[metric.key]; return metric.key === 'valAccuracy' ? (value * 100).toFixed(2) + '%' : number(value); },
       options: function () { return { baseConfig: copy(this.report.plan.baseConfig), factor: this.report.factor, leftValue: this.report.left.value, rightValue: this.report.right.value }; },
+      exportCloudSnapshot: function () {
+        if (!this._comparison || !this.report || !this.report.plan) throw new Error('当前没有可以保存的对照实验。');
+        return {
+          format: 'jianwei-comparison', formatVersion: 1, engineVersion: root.NeuroEngine.version,
+          controller: this._comparison.exportState(), history: copy(this.history),
+          selectedSide: this.report.selectedSide || '', metric: this.report.chartMetric,
+          testExposureCount: Math.max(this.report.testExposureCount || 0, exposureCount(this.report.plan), this.frozen ? 1 : 0)
+        };
+      },
+      restoreCloudSnapshot: function (snapshot) {
+        if (!snapshot || snapshot.format !== 'jianwei-comparison' || snapshot.formatVersion !== 1 || snapshot.engineVersion !== root.NeuroEngine.version) throw new Error('对照存档格式或版本不兼容。');
+        // Construct and validate everything before pausing or replacing the active comparison.
+        var controller = root.ExperimentSuite.restoreComparison(snapshot.controller);
+        var result = controller.report();
+        var history = checkedHistory(snapshot.history, result);
+        var selectedSide = snapshot.selectedSide === undefined ? '' : snapshot.selectedSide;
+        var metric = snapshot.metric === undefined ? result.commonMetrics[0].key : snapshot.metric;
+        var count = snapshot.testExposureCount === undefined ? 0 : snapshot.testExposureCount;
+        if (['', 'left', 'right'].indexOf(selectedSide) < 0 || result.commonMetrics.every(function (item) { return item.key !== metric; }) || !Number.isSafeInteger(count) || count < 0) throw new Error('对照界面状态无效。');
+        if (result.status === 'finalized' && selectedSide !== result.selection.side) throw new Error('对照选择与已冻结模型不一致。');
+        result.running = false; result.selectedSide = selectedSide; result.chartMetric = metric; result.error = '';
+        result.testExposureCount = Math.max(count, exposureCount(result.plan), result.status === 'finalized' ? 1 : 0);
+        result.message = result.status === 'finalized' ? '已恢复冻结对照；终评结果来自保存的缓存，没有重新读取测试集。' : '已恢复对照存档；训练保持暂停。';
+        this.pause();
+        this._comparison = controller; this.history = history; this.report = result;
+        if (!preserveExposure(result.plan, result.testExposureCount)) this.report.message += ' 浏览器未能保存测试查看记录；重新开始同一划分也不能视为独立盲测。';
+        return true;
+      },
       rebuild: function (preset) {
         this.pause();
         var options = preset ? copy(preset) : { baseConfig: baseConfig(), factor: 'activation', leftValue: 'tanh', rightValue: 'relu' };

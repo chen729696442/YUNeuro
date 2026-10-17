@@ -1,6 +1,6 @@
 {
   "name": "jianwei-neural-lab",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "面向公众自主探索的神经网络可视化实验室",
   "license": "MIT",
@@ -12,7 +12,9 @@
   "scripts": {
     "start": "node prototype/server.mjs",
     "test": "node scripts/check.cjs",
-    "test:ui": "node scripts/check.cjs --ui"
+    "test:ui": "node scripts/check.cjs --ui",
+    "test:api": "node scripts/verify-backend.cjs",
+    "test:cloud": "node prototype/verify-cloud-ui.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

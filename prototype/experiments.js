@@ -113,7 +113,7 @@
     return config;
   }
 
-  function createComparison(options) {
+  function buildComparison(options, savedState) {
     if (!NeuroEngine || typeof NeuroEngine.create !== 'function') throw new Error('请先加载 NeuroEngine。');
     if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('请提供对照实验配置。');
     Object.keys(options).forEach(function (key) {
@@ -232,8 +232,64 @@
       facade.loadState = function () { throw new Error('对照配置不可修改，请新建实验。'); };
       return Object.freeze(facade);
     }
-    return Object.freeze({ left: readonlyModel(left), right: readonlyModel(right), plan: plan, step: step, report: report, finalize: finalize });
+    function exportState() {
+      return {
+        format: 'jianwei-comparison', formatVersion: 1, engineVersion: NeuroEngine.version,
+        options: { baseConfig: copy(base), factor: factor, leftValue: leftValue, rightValue: rightValue },
+        left: left.exportState(), right: right.exportState(),
+        selection: selection ? copy(selection) : null,
+        finalEvaluation: finalEvaluation ? copy(finalEvaluation) : null, status: status
+      };
+    }
+    if (savedState) {
+      var invalid = function () { throw new Error('对照存档不兼容或不完整，无法恢复。'); };
+      if (!savedState.left || !savedState.right || !Number.isInteger(savedState.left.stepCount) || savedState.left.stepCount < 0 || savedState.left.stepCount > MAX_STEPS || savedState.left.stepCount !== savedState.right.stepCount) invalid();
+      // Rebuild only the fixed data/initialization. Never replay training or evaluate test data.
+      [['left', left, leftConfig], ['right', right, rightConfig]].forEach(function (entry) {
+        var state = savedState[entry[0]], model = entry[1], expected = entry[2];
+        var keys = ['hidden', 'activation', 'learningRate', 'dataset', 'seed', 'loss'];
+        if (!state.config || keys.some(function (key) { return !Object.prototype.hasOwnProperty.call(state.config, key); }) || !equal(normalizeConfig(state.config), expected)) invalid();
+        if (state.stepCount === 0 && (!equal(state.weights, model.weights) || !equal(state.biases, model.biases))) invalid();
+        model.loadState(state);
+      });
+      if (savedState.status === 'exploring') {
+        if (savedState.selection !== null || savedState.finalEvaluation !== null || left.finalized || right.finalized) invalid();
+      } else if (savedState.status === 'finalized') {
+        var choice = savedState.selection, evaluation = savedState.finalEvaluation;
+        if (!choice || (choice.side !== 'left' && choice.side !== 'right') || choice.step !== left.stepCount || !evaluation || evaluation.side !== choice.side || evaluation.step !== left.stepCount) invalid();
+        var selected = choice.side === 'left' ? left : right, other = choice.side === 'left' ? right : left;
+        if (!selected.finalized || other.finalized) invalid();
+        var validation = selected.metrics('validation');
+        if (!sameMetric(choice.validation, validation) || !sameScores(choice.scores, scores(validation))) invalid();
+        if (!sameMetric(evaluation.test, savedState[choice.side].testMetrics)) invalid();
+        selection = freeze(copy(choice));
+        finalEvaluation = freeze(copy(evaluation));
+        status = 'finalized';
+      } else invalid();
+      var restored = report();
+      [restored.left, restored.right].forEach(function (side) {
+        if (!validMetric(side.metrics.train, restored.step, task) || !validMetric(side.metrics.validation, restored.step, task)) invalid();
+      });
+    }
+    return Object.freeze({ left: readonlyModel(left), right: readonlyModel(right), plan: plan, step: step, report: report, finalize: finalize, exportState: exportState });
   }
 
-  return Object.freeze({ cases: cases, createComparison: createComparison, maxSteps: MAX_STEPS, boundary: BOUNDARY });
+  function validMetric(metric, step, task) {
+    return !!metric && typeof metric === 'object' && metric.step === step &&
+      ['loss', 'mae', 'rmse'].every(function (key) { return Number.isFinite(metric[key]) && metric[key] >= 0; }) &&
+      (task === 'classification' ? Number.isFinite(metric.accuracy) && metric.accuracy >= 0 && metric.accuracy <= 1 : metric.accuracy === null);
+  }
+  function sameMetric(actual, expected) {
+    return !!actual && !!expected && ['step', 'loss', 'accuracy', 'mae', 'rmse'].every(function (key) { return actual[key] === expected[key]; }) && Object.keys(actual).length === 5;
+  }
+  function sameScores(actual, expected) {
+    return !!actual && Object.keys(actual).length === Object.keys(expected).length && Object.keys(expected).every(function (key) { return actual[key] === expected[key]; });
+  }
+  function createComparison(options) { return buildComparison(options, null); }
+  function restoreComparison(state) {
+    if (!state || typeof state !== 'object' || Array.isArray(state) || state.format !== 'jianwei-comparison' || state.formatVersion !== 1 || state.engineVersion !== NeuroEngine.version || !state.options) throw new Error('对照存档格式或版本不兼容。');
+    return buildComparison(state.options, state);
+  }
+
+  return Object.freeze({ cases: cases, createComparison: createComparison, restoreComparison: restoreComparison, maxSteps: MAX_STEPS, boundary: BOUNDARY });
 });

@@ -14,6 +14,7 @@ Thumbs.db
 .npmrc
 .pnpm-store/
 .local/
+backend/target/
 
 # Generated checks and obsolete draft screenshots (keep the selected v0.2 previews)
 coverage/

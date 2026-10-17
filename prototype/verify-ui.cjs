@@ -94,7 +94,7 @@ const captureScreenshots = process.env.UI_SCREENSHOTS !== '0';
     await page.goto(baseURL, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => Boolean(window.neuroApp?.$el));
     await page.getByRole('heading', { name: '看见神经网络如何学习', exact: true }).waitFor();
-    if (captureScreenshots) await page.screenshot({ path: path.join(previewDir, 'v02-workbench.png'), fullPage: true });
+    if (captureScreenshots) await page.screenshot({ path: path.join(previewDir, 'v03-workbench.png'), fullPage: true });
 
     await check('Vue 初始化与真实预训练示例', async () => {
       assert.deepEqual(pageErrors, []);
@@ -383,7 +383,7 @@ const captureScreenshots = process.env.UI_SCREENSHOTS !== '0';
     await check('7 个案例可展开，按指定条件启动工作台、反传、对照和 CFD', async () => {
       await navigation('案例库').click();
       assert.equal(await page.locator('.case-library .lv-case').count(), 7);
-      if (captureScreenshots) await page.screenshot({ path: path.join(previewDir, 'v02-cases.png'), fullPage: true });
+      if (captureScreenshots) await page.screenshot({ path: path.join(previewDir, 'v03-cases.png'), fullPage: true });
       const cases = await page.evaluate(() => JSON.parse(JSON.stringify(window.ExperimentSuite.cases)));
       for (const item of cases) {
         await navigation('案例库').click();
@@ -435,7 +435,7 @@ const captureScreenshots = process.env.UI_SCREENSHOTS !== '0';
       const paused = await comparisonState();
       await page.waitForTimeout(200);
       assert.deepEqual(await comparisonState(), paused);
-      if (captureScreenshots) await page.screenshot({ path: path.join(previewDir, 'v02-compare.png'), fullPage: true });
+      if (captureScreenshots) await page.screenshot({ path: path.join(previewDir, 'v03-compare.png'), fullPage: true });
       await lab.getByRole('combobox', { name: /唯一改变的条件/ }).selectOption('loss');
       current = await comparisonState();
       assert.equal(current.report.plan.task, 'regression');
@@ -502,7 +502,7 @@ const captureScreenshots = process.env.UI_SCREENSHOTS !== '0';
       assert.ok(options.every(text => !text.includes('测试')));
       assert.ok(options.some(text => text.includes('训练')));
       assert.ok(options.some(text => text.includes('验证')));
-      if (captureScreenshots) await page.screenshot({ path: path.join(previewDir, 'v02-cfd.png'), fullPage: true });
+      if (captureScreenshots) await page.screenshot({ path: path.join(previewDir, 'v03-cfd.png'), fullPage: true });
       const initialPath = await flow.locator('.lv-analytic-line').getAttribute('d');
       await conditions.selectOption('0');
       assert.notEqual(await flow.locator('.lv-analytic-line').getAttribute('d'), initialPath);
@@ -555,7 +555,7 @@ const captureScreenshots = process.env.UI_SCREENSHOTS !== '0';
         await page.reload({ waitUntil: 'networkidle' });
         await page.waitForFunction(() => Boolean(window.neuroApp?.$el));
         await assertNoOverflow('390px 默认工作台');
-        await page.screenshot({ path: path.join(previewDir, 'v02-mobile.png'), fullPage: true });
+        await page.screenshot({ path: path.join(previewDir, 'v03-mobile.png'), fullPage: true });
       }
     });
 

@@ -2,47 +2,68 @@
 
 [中文说明](README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-A public, interactive neural-network exploration project. The current runnable prototype uses **Vue 2 and JavaScript computation in the browser**. Java services and a database are deferred to a later phase.
+A public neural-network exploration system. **Version 0.3.0** combines Vue 2 and browser-side JavaScript training with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account.
 
 ## Run locally
 
-Tested with Node.js **24.19.0**; Node 24 is recommended. Application startup requires no package installation and no CDN access.
+Clone the [Gitee repository](https://gitee.com/xiao-qi729696442/chySDXX) and enter its root. On Windows x64 with PowerShell 7:
+
+```powershell
+pwsh -File scripts/setup-local.ps1
+pwsh -File scripts/start-local.ps1
+```
+
+Setup installs project-local JDK 21, Maven and MySQL in ignored `.local/`, without a Windows service or global PATH changes. MySQL uses localhost port **3307**, with separate `jianwei` and `jianwei_test` databases. Initial downloads/builds need network access. Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/); Java serves the page and API.
+
+Use `start-local.ps1 -SkipBuild` only when reusing an existing build. `stop-local.ps1` stops Java; add `-StopMysql` to shut down the project database. Stopping retains archives. Keep `.local/` private and preserve its data. Manual configuration is described in [backend documentation](docs/BACKEND.md).
+
+For browser-only exploration with Node.js 24:
 
 ```sh
-git clone https://gitee.com/xiao-qi729696442/chySDXX.git
-cd chySDXX
 node prototype/server.mjs
 ```
 
-Open <http://127.0.0.1:5173/>. This server binds to localhost and is intended for local preview.
+Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Local training needs no npm installation, Java or database. `/api` proxies to localhost port 8080. Cloud operations report backend unavailability explicitly; local calculations and JSON files remain usable.
 
-## Implemented
+## Implemented and limited
 
-- A small MLP with real classification/regression training and parameter inspection.
-- Separate training, validation and test partitions; final testing freezes the experiment.
-- Activation functions, loss functions and numerical backpropagation inspection.
-- Seven guided cases and single-factor comparisons.
-- A simplified parallel-plate flow solver and a neural surrogate workflow, grouped by operating condition.
-- Browser-local experiment snapshots, JSON import/export and 90%–150% font settings.
+- Real small-MLP classification/regression, parameter inspection, activation/loss functions and numerical backpropagation.
+- Separate train/validation/test partitions; final testing freezes experiments.
+- Seven cases, single-factor comparisons and a simplified parallel-plate flow surrogate workflow grouped by operating condition.
+- Browser-local workbench snapshots, JSON files and 90%–150% font settings.
+- Registration/login/logout; workbench and comparison archive snapshots preserving weights, histories and frozen state.
+- Anonymous read-only sharing; signed-in visitors can copy archives, and owners can revoke links or delete archives.
 
-CNN, RNN and Transformer currently have structural explanations only. The CFD example does not establish complex-flow or shock prediction capabilities. No learning-outcome study has been conducted.
+Archives are immutable snapshots: saving later training creates a new archive instead of overwriting an existing one. Shares retain the saved content. Revocation cannot recover downloaded copies.
+
+`source: browser-reported` identifies uploaded results. Shape/range and ownership checks do **not** independently reproduce training or certify authenticity. CNN/RNN/Transformer provide structural explanations only. The CFD example does not establish complex-flow or shock prediction capability; no learning-outcome study has been conducted.
+
+Complete public HTTPS deployment, password/email recovery, rate limiting, multi-instance sessions and automatic database backups are not implemented. This release does not claim production readiness.
 
 ## Checks
 
-Numerical checks need only Node:
-
 ```sh
 node scripts/check.cjs
+node prototype/verify-comparison-state.cjs
 ```
 
-UI checks require development dependencies (`npm ci`), installed Google Chrome and the local server running:
+UI checks need `npm ci`, installed Google Chrome and a running page server:
 
 ```sh
 node scripts/check.cjs --ui
 ```
 
-See the Chinese [getting-started guide](docs/GETTING_STARTED.md), [architecture](docs/ARCHITECTURE.md), [review checklist](docs/REVIEW_CHECKLIST.md) and [scope history](docs/PROJECT_HISTORY.md). Documentation currently focuses on Chinese users.
+Real HTTP checks use the isolated test database:
+
+```powershell
+pwsh -File scripts/start-local.ps1 -TestDatabase -Port 8081
+node scripts/verify-backend.cjs
+```
+
+The script creates random accounts without clearing data and retains one archive for a restart check. Four numerical scripts passed; Java 22/22, HTTP/MySQL 17/17, restart 3/3, cloud UI 13/13, existing UI 19/19 and font checks 11/11 passed. Fresh-source installation with new credentials and databases also passed, reusing verified tools and dependency caches. See the [release record](docs/releases/0.3.0.md) for environment and limits.
+
+See [getting started](docs/GETTING_STARTED.md), [architecture](docs/ARCHITECTURE.md), [review checklist](docs/REVIEW_CHECKLIST.md) and [scope history](docs/PROJECT_HISTORY.md). Detailed documentation focuses on Chinese readers. Substantial updates include a changelog, verification and a commit pushed to Gitee, followed by a remote-state check.
 
 ## License
 
-[MIT](LICENSE), retaining the original repository attribution. Vue is distributed under its own MIT notice; see [third-party notices](prototype/THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE), preserving original attribution and [third-party notices](prototype/THIRD_PARTY_NOTICES.md).

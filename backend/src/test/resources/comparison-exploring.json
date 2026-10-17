@@ -1,0 +1,157 @@
+{
+  "format": "jianwei-comparison",
+  "formatVersion": 1,
+  "engineVersion": "0.2.0",
+  "controller": {
+    "format": "jianwei-comparison",
+    "formatVersion": 1,
+    "engineVersion": "0.2.0",
+    "options": {
+      "baseConfig": {
+        "hidden": [
+          3
+        ],
+        "activation": "tanh",
+        "learningRate": 0.08,
+        "dataset": "xor",
+        "seed": 42,
+        "loss": "bce"
+      },
+      "factor": "activation",
+      "leftValue": "tanh",
+      "rightValue": "relu"
+    },
+    "left": {
+      "engineVersion": "0.2.0",
+      "dataVersion": "synthetic-v2",
+      "splitVersion": "fixed-60-20-20-v1",
+      "config": {
+        "hidden": [
+          3
+        ],
+        "activation": "tanh",
+        "dataset": "xor",
+        "loss": "bce",
+        "learningRate": 0.08,
+        "seed": 42
+      },
+      "weights": [
+        [
+          [
+            0.21820990705444565,
+            -0.11354824012488762
+          ],
+          [
+            0.7738312311986506,
+            0.37142068082442276
+          ],
+          [
+            -0.7073331881531246,
+            0.05860958349871592
+          ]
+        ],
+        [
+          [
+            -0.5541985725334517,
+            0.30984305117144634,
+            0.8910422513665708
+          ]
+        ]
+      ],
+      "biases": [
+        [
+          0.0016594898355247942,
+          0.004501379838467739,
+          -0.0021321446781051145
+        ],
+        [
+          -0.0013341368585138547
+        ]
+      ],
+      "stepCount": 3,
+      "finalized": false,
+      "testMetrics": null
+    },
+    "right": {
+      "engineVersion": "0.2.0",
+      "dataVersion": "synthetic-v2",
+      "splitVersion": "fixed-60-20-20-v1",
+      "config": {
+        "hidden": [
+          3
+        ],
+        "activation": "relu",
+        "dataset": "xor",
+        "loss": "bce",
+        "learningRate": 0.08,
+        "seed": 42
+      },
+      "weights": [
+        [
+          [
+            0.22350901087514186,
+            -0.0969989048219586
+          ],
+          [
+            0.7701540684680054,
+            0.363652931230752
+          ],
+          [
+            -0.7069478333108068,
+            0.08949691006096697
+          ]
+        ],
+        [
+          [
+            -0.5531101138603017,
+            0.2901780377829207,
+            0.8932782602775352
+          ]
+        ]
+      ],
+      "biases": [
+        [
+          0.0007920298729906942,
+          -0.0010685409999154885,
+          -0.007744908782941926
+        ],
+        [
+          -0.012766944288014836
+        ]
+      ],
+      "stepCount": 3,
+      "finalized": false,
+      "testMetrics": null
+    },
+    "selection": null,
+    "finalEvaluation": null,
+    "status": "exploring"
+  },
+  "history": [
+    {
+      "step": 0,
+      "left": {
+        "valAccuracy": 0.5625,
+        "valBCE": 0.691258258511925
+      },
+      "right": {
+        "valAccuracy": 0.28125,
+        "valBCE": 0.7188713019250099
+      }
+    },
+    {
+      "step": 3,
+      "left": {
+        "valAccuracy": 0.5625,
+        "valBCE": 0.6913796825527232
+      },
+      "right": {
+        "valAccuracy": 0.25,
+        "valBCE": 0.7120479591243044
+      }
+    }
+  ],
+  "selectedSide": "",
+  "metric": "valAccuracy",
+  "testExposureCount": 0
+}
