@@ -1,0 +1,20 @@
+{
+  "name": "jianwei-neural-lab",
+  "version": "0.2.0",
+  "private": true,
+  "description": "面向公众自主探索的神经网络可视化实验室",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/xiao-qi729696442/chySDXX.git"
+  },
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node prototype/server.mjs",
+    "test": "node scripts/check.cjs",
+    "test:ui": "node scripts/check.cjs --ui"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

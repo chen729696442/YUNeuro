@@ -1,36 +1,48 @@
-# 基础软件与开源系统-深度学习
+# Jianwei · Neural Network Lab
 
-#### Description
-此项目供开源深度学习项目开发开源系统，主要方向为多种物体表面或流体力学的一些数值预测
+[中文说明](README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-#### Software Architecture
-Software architecture description
+A public, interactive neural-network exploration project. The current runnable prototype uses **Vue 2 and JavaScript computation in the browser**. Java services and a database are deferred to a later phase.
 
-#### Installation
+## Run locally
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+Tested with Node.js **24.19.0**; Node 24 is recommended. Application startup requires no package installation and no CDN access.
 
-#### Instructions
+```sh
+git clone https://gitee.com/xiao-qi729696442/chySDXX.git
+cd chySDXX
+node prototype/server.mjs
+```
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+Open <http://127.0.0.1:5173/>. This server binds to localhost and is intended for local preview.
 
-#### Contribution
+## Implemented
 
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
+- A small MLP with real classification/regression training and parameter inspection.
+- Separate training, validation and test partitions; final testing freezes the experiment.
+- Activation functions, loss functions and numerical backpropagation inspection.
+- Seven guided cases and single-factor comparisons.
+- A simplified parallel-plate flow solver and a neural surrogate workflow, grouped by operating condition.
+- Browser-local experiment snapshots, JSON import/export and 90%–150% font settings.
 
+CNN, RNN and Transformer currently have structural explanations only. The CFD example does not establish complex-flow or shock prediction capabilities. No learning-outcome study has been conducted.
 
-#### Gitee Feature
+## Checks
 
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+Numerical checks need only Node:
+
+```sh
+node scripts/check.cjs
+```
+
+UI checks require development dependencies (`npm ci`), installed Google Chrome and the local server running:
+
+```sh
+node scripts/check.cjs --ui
+```
+
+See the Chinese [getting-started guide](docs/GETTING_STARTED.md), [architecture](docs/ARCHITECTURE.md), [review checklist](docs/REVIEW_CHECKLIST.md) and [scope history](docs/PROJECT_HISTORY.md). Documentation currently focuses on Chinese users.
+
+## License
+
+[MIT](LICENSE), retaining the original repository attribution. Vue is distributed under its own MIT notice; see [third-party notices](prototype/THIRD_PARTY_NOTICES.md).
