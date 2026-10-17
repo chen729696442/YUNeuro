@@ -2,6 +2,10 @@
 :root{--ui-font-scale:1}
 svg{--ui-font-scale:1}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 英文品牌保持完整单词；大字号时图标与文字可分行，避免超出侧栏。 */
+.brand{font-size:calc(18px * var(--ui-font-scale));letter-spacing:0;gap:8px;flex-wrap:wrap}
+.brand-mark{flex-shrink:0}.brand-name{white-space:nowrap}.brand small{letter-spacing:0}
+.about-mark{font-size:calc(30px * var(--ui-font-scale));letter-spacing:0;overflow-wrap:anywhere}
 .font-settings{position:relative;flex-shrink:0}
 .font-trigger{display:flex;align-items:center;gap:6px;padding:6px 9px;min-height:32px;border:1px solid var(--line);border-radius:6px;color:#748099;background:#fff;white-space:nowrap;font-size:calc(11px * var(--ui-font-scale))}
 .font-trigger:hover,.font-trigger[aria-expanded=true]{border-color:#c9c0eb;background:#f7f5ff;color:var(--purple)}

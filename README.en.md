@@ -1,6 +1,8 @@
-# Jianwei · Neural Network Lab
+# YUNeuro · Neural Network Lab
 
 [中文说明](README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+**YUNeuro** combines **YUN**, the pinyin of “运”, with **Neuro**, referring to neural networks.
 
 ## Description
 
@@ -17,6 +19,8 @@ An open-source neural-network visualization lab for public self-directed learnin
 **Version 0.3.1 is released, runs locally and remains under active development.** Implemented features include small-MLP classification and regression, numerical forward/backward inspection, seven learning cases, single-factor comparisons, a simplified CFD surrogate workflow, local files, personal cloud archives and revocable read-only sharing. See “Implemented and limited” below for details.
 
 **Technology:** Vue 2 and browser-side JavaScript training, with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account. Signed-in users can save and restore workbench and comparison experiments and create read-only shares. The server handles storage and access control; it does not train networks.
+
+The rename retains the `jianwei-experiment` / `jianwei-comparison` JSON formats, browser storage keys, database names and internal identifiers for compatibility with existing experiments, font settings and cloud archives. No data migration is required for this rename.
 
 CNN, RNN and Transformer currently provide structural explanations only; full public deployment is not complete. The CFD case is limited to fully developed steady laminar flow between parallel plates with fixed geometry and fluid properties. It does not establish complex-flow solving capability. See the [roadmap](docs/ROADMAP.md) for proposed work.
 

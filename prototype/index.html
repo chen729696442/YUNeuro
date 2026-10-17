@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="在浏览器里观察神经网络的结构、训练与梯度，亲手探索神经网络如何学习。">
-  <title>见微 · 神经网络实验室</title>
+  <meta name="description" content="YUNeuro：在浏览器里观察神经网络的结构、训练与梯度，亲手探索神经网络如何学习。">
+  <title>YUNeuro · 神经网络实验室</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="protocol.css">
@@ -36,7 +36,7 @@
 </defs></svg>
 <div id="app" v-cloak>
   <aside class="sidebar">
-    <a href="#" class="brand" @click.prevent="setView('lab')"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>见微<small>神经网络实验室</small></span></a>
+    <a href="#" class="brand" aria-label="YUNeuro · 返回实验工作台" @click.prevent="setView('lab')"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-name">YUNeuro<small>神经网络实验室</small></span></a>
     <div class="nav-section">探索与实验</div>
     <nav aria-label="主导航">
       <button v-for="item in nav" :key="item.key" :class="['nav-item',{active:view===item.key}]" @click="setView(item.key)"><svg class="icon"><use :href="'#i-'+item.icon"/></svg>{{item.label}}<span v-if="item.key==='lab'" class="nav-dot"></span></button>
@@ -61,7 +61,7 @@
             <div class="font-size-footer"><span>自动记住你的选择</span><button type="button" @click="resetFontScale">恢复默认字号</button></div>
           </section>
         </div>
-        <button class="text-button" @click="modal='guide'"><svg class="icon"><use href="#i-book"/></svg>使用指南</button><button class="avatar" @click="modal='about'" aria-label="关于见微">微</button>
+        <button class="text-button" @click="modal='guide'"><svg class="icon"><use href="#i-book"/></svg>使用指南</button><button class="avatar" @click="modal='about'" aria-label="关于 YUNeuro">Y</button>
       </div>
     </header>
     <main>
@@ -111,13 +111,13 @@
       <case-library v-if="view==='cases'" @launch="launchCase"></case-library>
       <comparison-lab v-if="view==='compare'" ref="comparisonLab" :initial="comparisonPreset"></comparison-lab>
       <cfd-flow v-if="view==='cfd'" @launch="launchCFD" @compare="launchCFDComparison"></cfd-flow>
-      <footer class="page-footer"><span>见微 · 开放神经网络实验室</span><span>让计算过程可观察、可检查、可复现</span></footer>
+      <footer class="page-footer"><span>YUNeuro · 开放神经网络实验室</span><span>让计算过程可观察、可检查、可复现</span></footer>
     </main>
   </div>
 
   <input ref="importFile" type="file" accept=".json,application/json" hidden @change="importExperiment">
   <div v-if="toast" class="toast" role="status"><svg class="icon"><use href="#i-check"/></svg>{{toast}}</div>
-  <div v-if="modal" class="modal-backdrop" @click.self="closeModal" @keydown.esc="closeModal"><section :class="['modal',{'cloud-dialog':modal==='cloud'}]" role="dialog" aria-modal="true" :aria-label="modalTitle" tabindex="-1" ref="dialog"><div class="modal-heading"><h2>{{modalTitle}}</h2><button class="icon-button" @click="closeModal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><cloud-workspace v-if="modal==='cloud'"></cloud-workspace><div v-if="modal==='guide'" class="guide-content"><p>先运行一个小网络，再打开它的计算过程。</p><ol><li><strong>开始训练</strong><span>观察损失、权重和决策边界随真实计算变化。</span></li><li><strong>点击神经元</strong><span>查看选中样本的加权输入、激活值和输出概率。</span></li><li><strong>改变一个条件</strong><span>切换激活函数或调整结构，使用相同种子重新运行。</span></li><li><strong>追踪反向传播</strong><span>逐步检查损失、局部梯度和实际批次更新。</span></li><li><strong>保存你的实验</strong><span>本地保存留在当前浏览器；右上角云端实验可登录后跨设备保存，导出 JSON 可离线备份。</span></li></ol><button class="button primary" @click="closeModal">开始探索</button></div><div v-else-if="modal==='about'" class="about-content"><div class="about-mark">见微</div><p>一个面向公众的神经网络可视化开源项目原型，当前重点是让小型网络的计算过程可观察、可检查。</p><dl><dt>已实现</dt><dd>Vue 2 界面、分类与回归 MLP、训练/验证/测试划分、单变量对照、7 个案例、简化 CFD 代理流程、数值反传、本地实验与个人云档案。</dd><dt>支持边界</dt><dd>CNN、RNN 和 Transformer 当前提供结构说明，尚未实现其完整训练；Java 服务负责账号、云档案与只读分享，训练仍在浏览器进行。</dd><dt>隐私</dt><dd>默认在本机浏览器计算；仅主动保存云档案时上传实验快照。分享链接持有者可查看与复制，请勿提交个人隐私。</dd></dl></div><div v-else-if="modal==='saved'"><div v-if="!savedExperiments.length" class="empty-state"><svg class="icon"><use href="#i-folder"/></svg><h3>还没有本地实验</h3><p>回到工作台，点击损失图下方的“保存到本地”。</p></div><div v-for="(saved,i) in savedExperiments" :key="saved.id" class="saved-item"><div><strong>{{saved.name}}</strong><span>{{saved.date}} · {{saved.snapshot.state.stepCount}} 步</span></div><button class="button" @click="loadSaved(i)">载入</button><button class="icon-button" @click="deleteSaved(i)" aria-label="删除本地实验">×</button></div></div><div v-else-if="modal==='model'&&selectedModel" class="model-detail"><div class="model-illustration" v-html="selectedModel.diagram"></div><p>{{selectedModel.description}}</p><h3>数据怎样经过网络</h3><div class="model-pipeline"><span v-for="(stage,i) in selectedModel.pipeline" :key="i">{{stage}} <b v-if="i<selectedModel.pipeline.length-1">→</b></span></div><p>{{selectedModel.explanation}}</p><div class="info-note">当前提供结构说明；该模型的完整训练与反向传播不包含在这个 UI 原型中。</div></div></section></div>
+  <div v-if="modal" class="modal-backdrop" @click.self="closeModal" @keydown.esc="closeModal"><section :class="['modal',{'cloud-dialog':modal==='cloud'}]" role="dialog" aria-modal="true" :aria-label="modalTitle" tabindex="-1" ref="dialog"><div class="modal-heading"><h2>{{modalTitle}}</h2><button class="icon-button" @click="closeModal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><cloud-workspace v-if="modal==='cloud'"></cloud-workspace><div v-if="modal==='guide'" class="guide-content"><p>先运行一个小网络，再打开它的计算过程。</p><ol><li><strong>开始训练</strong><span>观察损失、权重和决策边界随真实计算变化。</span></li><li><strong>点击神经元</strong><span>查看选中样本的加权输入、激活值和输出概率。</span></li><li><strong>改变一个条件</strong><span>切换激活函数或调整结构，使用相同种子重新运行。</span></li><li><strong>追踪反向传播</strong><span>逐步检查损失、局部梯度和实际批次更新。</span></li><li><strong>保存你的实验</strong><span>本地保存留在当前浏览器；右上角云端实验可登录后跨设备保存，导出 JSON 可离线备份。</span></li></ol><button class="button primary" @click="closeModal">开始探索</button></div><div v-else-if="modal==='about'" class="about-content"><div class="about-mark">YUNeuro</div><p>一个面向公众的神经网络可视化开源项目原型，当前重点是让小型网络的计算过程可观察、可检查。</p><dl><dt>已实现</dt><dd>Vue 2 界面、分类与回归 MLP、训练/验证/测试划分、单变量对照、7 个案例、简化 CFD 代理流程、数值反传、本地实验与个人云档案。</dd><dt>支持边界</dt><dd>CNN、RNN 和 Transformer 当前提供结构说明，尚未实现其完整训练；Java 服务负责账号、云档案与只读分享，训练仍在浏览器进行。</dd><dt>隐私</dt><dd>默认在本机浏览器计算；仅主动保存云档案时上传实验快照。分享链接持有者可查看与复制，请勿提交个人隐私。</dd></dl></div><div v-else-if="modal==='saved'"><div v-if="!savedExperiments.length" class="empty-state"><svg class="icon"><use href="#i-folder"/></svg><h3>还没有本地实验</h3><p>回到工作台，点击损失图下方的“保存到本地”。</p></div><div v-for="(saved,i) in savedExperiments" :key="saved.id" class="saved-item"><div><strong>{{saved.name}}</strong><span>{{saved.date}} · {{saved.snapshot.state.stepCount}} 步</span></div><button class="button" @click="loadSaved(i)">载入</button><button class="icon-button" @click="deleteSaved(i)" aria-label="删除本地实验">×</button></div></div><div v-else-if="modal==='model'&&selectedModel" class="model-detail"><div class="model-illustration" v-html="selectedModel.diagram"></div><p>{{selectedModel.description}}</p><h3>数据怎样经过网络</h3><div class="model-pipeline"><span v-for="(stage,i) in selectedModel.pipeline" :key="i">{{stage}} <b v-if="i<selectedModel.pipeline.length-1">→</b></span></div><p>{{selectedModel.explanation}}</p><div class="info-note">当前提供结构说明；该模型的完整训练与反向传播不包含在这个 UI 原型中。</div></div></section></div>
 </div>
 <div id="load-error" hidden>界面加载失败，请通过 node server.mjs 启动后访问本地地址。</div>
 <!-- 脚本按依赖顺序加载：CFD 提供数据，引擎与实验控制器完成计算，最后挂载页面与云端界面。 -->

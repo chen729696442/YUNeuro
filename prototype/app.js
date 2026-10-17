@@ -73,7 +73,7 @@
       traceEquationTitle(){return ['当前选中神经元的前向计算',this.lossLabel+'（当前训练样本）','当前样本的局部梯度','第一个输入权重的批次更新预览'][this.traceStage];},
       traceEquation(){const l=Math.max(1,this.selected.layer),j=this.selected.layer?this.selected.node:0;this.revision;if(this.traceStage===0){const a=this.trace.activations[l][j],z=this.trace.zs[l-1][j];return 'z = '+engine.weights[l-1][j].map((w,i)=>this.fmt(w,3)+' × '+this.fmt(this.trace.activations[l-1][i],3)).join(' + ')+' + ('+this.fmt(engine.biases[l-1][j],3)+') = '+this.fmt(z,4)+'； a = '+this.fmt(a,4);}if(this.traceStage===1){const f={bce:'−[y ln(p)+(1−y) ln(1−p)]',mse:'(ŷ−y)²',mae:'|ŷ−y|'}[this.config.loss];return 'L = '+f+' = '+this.fmt(this.trace.loss,6);}if(this.traceStage===2)return 'δ = ∂L/∂z = '+this.fmt(this.trace.deltas[l-1][j],6)+'； ∂L/∂w₁ = δ × a₁ = '+this.fmt(this.trace.gradWeights[l-1][j][0],6);const w=engine.weights[l-1][j][0];return 'w新 = '+this.fmt(w,5)+' − '+this.fmt(this.config.learningRate,2)+' × ('+this.fmt(this.batchGradient,6)+') = '+this.fmt(w-this.config.learningRate*this.batchGradient,5);},
       traceExplanation(){return ['点击上方数值切换神经元。输入层无可训练参数，选中输入时显示第一隐藏层的计算。','显示一个训练样本的损失；工作台分别显示训练集与验证集平均损失。',this.isRegression?'线性输出：MSE 的输出梯度为 2(ŷ−y)；MAE 为 sign(ŷ−y)，在 0 处取 0。':'δ 为损失对 z 的导数。隐藏层使用链式法则；Sigmoid + BCE 输出层可化简为 p−y。','该平均梯度仅汇总 '+this.trainCount+' 个训练样本。验证集与测试集不参与更新。'][this.traceStage];},
-      modalTitle(){return {guide:'探索指南',about:'关于见微',saved:'本地实验',cloud:'云端实验',model:this.selectedModel?.name||'网络结构'}[this.modal]||'';}
+      modalTitle(){return {guide:'探索指南',about:'关于 YUNeuro',saved:'本地实验',cloud:'云端实验',model:this.selectedModel?.name||'网络结构'}[this.modal]||'';}
     },
     watch:{
       functionTab(){this.functionInput=.8;},
@@ -140,7 +140,7 @@
       openModel(model){if(model.key==='mlp')this.setView('lab');else{this.selectedModel=model;this.modal='model';}},
       // 快照保存当前参数、历史和冻结状态；恢复时直接载入参数，不重新训练或重算测试指标。
       snapshot(){return {format:'jianwei-experiment',formatVersion:2,engineVersion:NeuroEngine.version,config:JSON.parse(JSON.stringify(this.config)),state:engine.exportState(),history:JSON.parse(JSON.stringify(this.history)),sampleIndex:this.sampleIndex};},
-      exportExperiment(){const blob=new Blob([JSON.stringify(this.snapshot(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='jianwei-'+this.config.dataset+'-'+engine.stepCount+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);this.notify('实验 JSON 已导出，包含当前参数与真实训练曲线。');},
+      exportExperiment(){const blob=new Blob([JSON.stringify(this.snapshot(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='yuneuro-'+this.config.dataset+'-'+engine.stepCount+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);this.notify('实验 JSON 已导出，包含当前参数与真实训练曲线。');},
       // 文件导入与云端载入共用 restore：先在候选引擎上校验配置、参数和历史，校验通过后再替换当前引擎。
       triggerImport(){this.$refs.importFile.click();},
       async importExperiment(e){const file=e.target.files[0];if(!file)return;try{if(file.size>1024*1024)throw new Error('文件超过 1 MB，请使用本原型导出的实验。');const snapshot=JSON.parse(await file.text());this.restore(snapshot);this.notify(this.finalized?'已导入冻结模型及最终评估。':'实验已导入，可以继续训练。');}catch(err){this.notify(err instanceof SyntaxError?'无法读取 JSON，请检查文件格式。':err.message||'实验文件无效。');}finally{e.target.value='';}},

@@ -1,4 +1,6 @@
-# 见微 · 神经网络实验室
+# YUNeuro · 神经网络实验室
+
+**YUNeuro** 中的 **YUN** 来自“运”的拼音，**Neuro** 对应神经网络。
 
 ## 描述
 
@@ -15,6 +17,8 @@
 **当前版本：v0.3.1，已发布，可在本地运行，持续迭代中。** 已实现小型 MLP 分类与回归训练、前向与反向传播数值检查、7 个学习案例、单变量对照实验、简化 CFD 代理模型流程，以及本地保存、个人云档案和可撤销的只读分享。具体操作见下方“当前可以做什么”。
 
 **技术栈：Vue 2 + 浏览器 JavaScript 计算，Java 21 / Spring Boot 4.1.1 + MySQL 保存个人实验档案。** 浏览案例、训练和本地实验无需登录；登录后可保存、恢复工作台与对照实验，并创建只读分享。服务器负责保存与权限控制，不执行网络训练。
+
+更名保留 `jianwei-experiment` / `jianwei-comparison` JSON 格式、浏览器存储键、数据库名及内部标识，兼容现有实验、字号设置和云档案；本次更名无需迁移数据。
 
 当前 CNN、RNN、Transformer 仅提供结构说明；完整公网部署尚未完成。CFD 案例限于固定几何与物性下的平行板充分发展稳态层流，不代表复杂流场求解能力。后续功能规划见[路线图](docs/ROADMAP.md)。
 
@@ -60,11 +64,11 @@ node prototype/server.mjs
 
 以下为可视化实验界面示例。数值对应截图中的配置与步数，不是对其他实验的效果承诺；云档案操作见快速入门。
 
-![实验工作台](prototype/preview/v03-workbench.png)
+![实验工作台](prototype/preview/yuneuro-workbench.png)
 
-![单变量对照实验](prototype/preview/v03-compare.png)
+![单变量对照实验](prototype/preview/yuneuro-compare.png)
 
-![CFD 数据与代理建模流程](prototype/preview/v03-cfd.png)
+![CFD 数据与代理建模流程](prototype/preview/yuneuro-cfd.png)
 
 ## 当前可以做什么
 
