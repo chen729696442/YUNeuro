@@ -2,7 +2,9 @@
 
 [中文说明](README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-A public neural-network exploration system. **Version 0.3.0** combines Vue 2 and browser-side JavaScript training with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account.
+A public neural-network exploration system. **Version 0.3.1** combines Vue 2 and browser-side JavaScript training with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account.
+
+Release notes: [0.2.0 frontend](docs/releases/0.2.0.md), [0.3.0 archives and sharing](docs/releases/0.3.0.md), [0.3.1 maintenance](docs/releases/0.3.1.md). Existing databases need the explicit comment-checksum upgrade described in the maintenance release.
 
 ## Run locally
 
@@ -60,7 +62,7 @@ pwsh -File scripts/start-local.ps1 -TestDatabase -Port 8081
 node scripts/verify-backend.cjs
 ```
 
-The script creates random accounts without clearing data and retains one archive for a restart check. Four numerical scripts passed; Java 22/22, HTTP/MySQL 17/17, restart 3/3, cloud UI 13/13, existing UI 19/19 and font checks 11/11 passed. Fresh-source installation with new credentials and databases also passed, reusing verified tools and dependency caches. See the [release record](docs/releases/0.3.0.md) for environment and limits.
+The script creates random accounts without clearing data and retains one archive for a restart check. See the [0.3.0 record](docs/releases/0.3.0.md) for the full regression and fresh-source installation results, and the [0.3.1 record](docs/releases/0.3.1.md) for the comment-maintenance and release-preparation checks, including checks not repeated in each batch.
 
 See [getting started](docs/GETTING_STARTED.md), [architecture](docs/ARCHITECTURE.md), [review checklist](docs/REVIEW_CHECKLIST.md) and [scope history](docs/PROJECT_HISTORY.md). Detailed documentation focuses on Chinese readers. Substantial updates include a changelog, verification and a commit pushed to Gitee, followed by a remote-state check.
 

@@ -2,7 +2,9 @@
 
 面向公众自主学习的神经网络可视化项目：运行小型网络，观察神经元、权重、决策边界与损失曲线，再检查前向计算和反向传播的实际数值。
 
-**0.3.0：Vue 2 + 浏览器 JavaScript 计算，Java 21 / Spring Boot 4.1.1 + MySQL 保存个人实验档案。** 浏览案例、训练和本地实验无需登录；登录后可保存、恢复工作台与对照实验，并创建可撤销的只读分享。服务器负责保存与权限控制，不执行网络训练。
+**0.3.1：Vue 2 + 浏览器 JavaScript 计算，Java 21 / Spring Boot 4.1.1 + MySQL 保存个人实验档案。** 浏览案例、训练和本地实验无需登录；登录后可保存、恢复工作台与对照实验，并创建可撤销的只读分享。服务器负责保存与权限控制，不执行网络训练。
+
+发行说明：[0.2.0 前端实验室](docs/releases/0.2.0.md) · [0.3.0 后端档案与分享](docs/releases/0.3.0.md) · [0.3.1 中文注释维护版](docs/releases/0.3.1.md)。维护版包含旧库的显式升级要求。
 
 [快速入门](docs/GETTING_STARTED.md) · [后端与数据库](docs/BACKEND.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md) · [Gitee 平台状态](docs/GITEE_SETTINGS.md)
 
@@ -111,7 +113,7 @@ pwsh -File scripts/start-local.ps1 -TestDatabase -Port 8081
 node scripts/verify-backend.cjs
 ```
 
-脚本创建随机测试账号，不清空已有数据，保留一份档案供重启复查。本次四套数值脚本通过；Java 22/22、HTTP/MySQL 17/17、重启 3/3、云 UI 13/13、原界面 19/19、字号 11/11 通过。环境与首次安装检查见[发布记录](docs/releases/0.3.0.md)，逐项要求见[贡献指南](CONTRIBUTING.md)。检查不证明任意模型、物理问题或部署环境都有效。
+脚本创建随机测试账号，不清空已有数据，保留一份档案供重启复查。0.3.0 的完整回归及首次安装结果见[发布记录](docs/releases/0.3.0.md)，后续中文注释批次与本次发布整理的实际验证分别见[0.3.1 记录](docs/releases/0.3.1.md)；未重跑的检查明确列出。逐项要求见[贡献指南](CONTRIBUTING.md)。检查不证明任意模型、物理问题或部署环境都有效。
 
 ## 代码结构与参与
 

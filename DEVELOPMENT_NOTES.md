@@ -1,6 +1,6 @@
 # 后续开发与维护清单
 
-当前 0.3.0 使用 Vue 2 + 浏览器 JavaScript 计算，Java 21 / Spring Boot + MySQL 提供账户、个人档案与可撤销只读分享。仓库地址：[Gitee](https://gitee.com/xiao-qi729696442/chySDXX)。
+当前 0.3.1 使用 Vue 2 + 浏览器 JavaScript 计算，Java 21 / Spring Boot + MySQL 提供账户、个人档案与可撤销只读分享。仓库地址：[Gitee](https://gitee.com/xiao-qi729696442/chySDXX)。
 
 ## 本轮已补齐的仓库材料
 

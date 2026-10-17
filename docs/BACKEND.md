@@ -1,6 +1,6 @@
 # Java 后端与 MySQL
 
-0.3.0 的后端只处理账户、个人实验档案和只读分享。小型网络训练、CFD 数据生成及最终评价仍在浏览器执行。无需登录即可探索；只有主动保存、恢复和管理分享才需要账户。
+当前 0.3.1 的后端只处理账户、个人实验档案和只读分享。小型网络训练、CFD 数据生成及最终评价仍在浏览器执行。无需登录即可探索；只有主动保存、恢复和管理分享才需要账户。
 
 ## 本机 Windows 安装与启动
 
@@ -51,7 +51,7 @@ Node 开发预览仍可独立运行：`node prototype/server.mjs`，访问 5173�
 
 ```sh
 mvn -f backend/pom.xml verify
-java -jar backend/target/jianwei-server-0.3.0.jar
+java -jar backend/target/jianwei-server-0.3.1.jar
 ```
 
 打包将 `prototype/` 的运行页面、脚本、样式和 Vue 放入 JAR。不会打包验证脚本、截图、Node 服务或本地数据库。Windows 本机脚本已实测；其他系统的手工部署路径尚未实机验证。

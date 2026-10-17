@@ -10,7 +10,7 @@ if (Test-LocalPort $Port) {
     throw "Port $Port is occupied by another process. Nothing was stopped."
 }
 if (!$SkipBuild) { Invoke-LocalMaven @('verify') }
-$jarPath = Join-Path $ProjectRoot 'backend/target/jianwei-server-0.3.0.jar'
+$jarPath = Join-Path $ProjectRoot 'backend/target/jianwei-server-0.3.1.jar'
 if (!(Test-Path -LiteralPath $jarPath)) { throw 'Application JAR missing. Run without -SkipBuild.' }
 $database = if ($TestDatabase) { $runtime.testDatabase } else { $runtime.database }
 # 凭据通过子进程环境传递，不出现在命令行；启动后立即恢复父进程的原环境。
@@ -22,7 +22,7 @@ try {
     $env:JIANWEI_DB_USERNAME = $runtime.username
     $env:JIANWEI_DB_PASSWORD = $runtime.password
     $env:JIANWEI_SERVER_PORT = "$Port"
-    $running = Start-Process -FilePath (Join-Path $JavaHomePath 'bin/java.exe') -ArgumentList @('-jar', 'backend/target/jianwei-server-0.3.0.jar') `
+    $running = Start-Process -FilePath (Join-Path $JavaHomePath 'bin/java.exe') -ArgumentList @('-jar', 'backend/target/jianwei-server-0.3.1.jar') `
         -WorkingDirectory $ProjectRoot -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $LocalRoot "server-$Port.stdout.log") `
         -RedirectStandardError (Join-Path $LocalRoot "server-$Port.stderr.log")
