@@ -4,10 +4,11 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   root.CloudUiMixin = {
     data() {
-      return { cloud: { status: 'checking', user: null, busy: '', error: '', info: '', items: [], loaded: false, section: 'files', authMode: 'login', auth: { username: '', password: '', confirmation: '' }, draftTitle: '', pendingLoad: null, pendingDelete: null, share: null, shareLoading: false, shareError: '', sharedCopiedId: null, pendingCopy: false, fallbackLink: '', shareLinks: {} } };
+      return { cloud: { status: 'checking', user: null, busy: '', error: '', info: '', items: [], loaded: false, section: 'files', authMode: 'login', auth: { username: '', password: '', confirmation: '' }, draftTitle: '', pendingLoad: null, pendingDelete: null, share: null, shareLoading: false, shareError: '', shareUnavailable: false, sharedCopiedId: null, pendingCopy: false, fallbackLink: '', shareLinks: {} } };
     },
     computed: {
-      cloudCanSaveComparison() { return this.view === 'compare'; },
+      cloudEnabled() { return root.JianweiCloud.enabled; },
+      cloudCanSaveComparison() { return this.cloudEnabled && this.view === 'compare'; },
       cloudSharedSummary() {
         const shared = this.cloud.share;
         if (!shared) return [];
@@ -30,11 +31,18 @@
     },
     methods: {
       initializeCloud() {
+        // 静态站没有会话与分享接口，带分享参数访问也只展示说明，不尝试连接。
+        if (!this.cloudEnabled) {
+          this.cloud.status = 'disabled';
+          this.cloud.shareUnavailable = new URLSearchParams(location.search).has('share');
+          return;
+        }
         this.refreshCloudSession(false);
         const token = new URLSearchParams(location.search).get('share');
         if (token) this.loadPublicShare(token);
       },
       async refreshCloudSession(showErrors = true) {
+        if (!this.cloudEnabled) return false;
         try {
           const session = await root.JianweiCloud.session();
           this.cloud.user = session.authenticated ? session.user : null;
@@ -52,12 +60,14 @@
         if (error.status === 0 || error.status === 502 || error.status === 503) this.cloud.status = 'offline';
       },
       async cloudAction(name, action) {
+        if (!this.cloudEnabled) return;
         // 同一窗口内串行执行写操作，防止快速连击造成重复保存、删除或分享。
         if (this.cloud.busy) return;
         this.cloud.busy = name; this.cloud.error = ''; this.cloud.info = ''; this.cloud.fallbackLink = '';
         try { await action(); } catch (error) { this.cloudFailure(error); } finally { this.cloud.busy = ''; }
       },
       async openCloud(section = 'files') {
+        if (!this.cloudEnabled) return;
         this.fontPanelOpen = false;
         this.cloud.section = section === 'shared' && this.cloud.share ? 'shared' : 'files';
         this.modal = 'cloud'; this.cloud.error = ''; this.cloud.info = ''; this.cloud.pendingLoad = null; this.cloud.pendingDelete = null;
@@ -185,6 +195,7 @@
         });
       },
       cloudShareLink(item) {
+        if (!this.cloudEnabled) return '';
         const token = this.cloud.shareLinks[item.id] || item.shareToken;
         if (!token) return '';
         const url = new URL(location.pathname, location.origin); url.searchParams.set('share', token); return url.href;
@@ -195,6 +206,7 @@
         catch { this.cloud.fallbackLink = link; this.cloud.info = '浏览器未允许复制，请在下面选择并复制链接。'; }
       },
       async loadPublicShare(token) {
+        if (!this.cloudEnabled) { this.cloud.shareUnavailable = true; return; }
         // 打开分享只读取摘要，不自动恢复模型、训练或再次触发最终评估。
         this.cloud.section = 'shared'; this.modal = 'cloud'; this.cloud.shareLoading = true; this.cloud.shareError = '';
         try {
@@ -204,6 +216,7 @@
         finally { this.cloud.shareLoading = false; }
       },
       copyPublicShare() {
+        if (!this.cloudEnabled) return;
         if (!this.cloud.user) {
           this.cloud.pendingCopy = true; this.cloud.section = 'files'; this.cloud.authMode = 'login';
           this.cloud.info = '请登录后将分享复制到个人云档案。匿名仍可查看这份摘要。'; return;

@@ -22,7 +22,9 @@ An open-source neural-network visualization lab for public self-directed learnin
 
 The rename retains the `jianwei-experiment` / `jianwei-comparison` JSON formats, browser storage keys, database names and internal identifiers for compatibility with existing experiments, font settings and cloud archives. No data migration is required for this rename.
 
-CNN, RNN and Transformer currently provide structural explanations only; full public deployment is not complete. The CFD case is limited to fully developed steady laminar flow between parallel plates with fixed geometry and fluid properties. It does not establish complex-flow solving capability. See the [roadmap](docs/ROADMAP.md) for proposed work.
+A **Cloudflare Pages static demo package** can now be generated with `npm run build:pages`. It retains browser-side training, visualization, local saves and JSON files, with accounts, cloud archives and sharing disabled. Follow the [deployment guide (Chinese)](docs/CLOUDFLARE_PAGES.md) to upload it. No published public URL has been recorded yet.
+
+CNN, RNN and Transformer currently provide structural explanations only; full Java/MySQL public deployment is not complete. The CFD case is limited to fully developed steady laminar flow between parallel plates with fixed geometry and fluid properties. It does not establish complex-flow solving capability. See the [roadmap](docs/ROADMAP.md) for proposed work.
 
 Release notes: [0.2.0 frontend](docs/releases/0.2.0.md), [0.3.0 archives and sharing](docs/releases/0.3.0.md), [0.3.1 maintenance](docs/releases/0.3.1.md). All three are published on [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases). Existing databases need the explicit comment-checksum upgrade described in the maintenance release.
 

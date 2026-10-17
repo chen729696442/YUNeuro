@@ -20,11 +20,13 @@
 
 更名保留 `jianwei-experiment` / `jianwei-comparison` JSON 格式、浏览器存储键、数据库名及内部标识，兼容现有实验、字号设置和云档案；本次更名无需迁移数据。
 
-当前 CNN、RNN、Transformer 仅提供结构说明；完整公网部署尚未完成。CFD 案例限于固定几何与物性下的平行板充分发展稳态层流，不代表复杂流场求解能力。后续功能规划见[路线图](docs/ROADMAP.md)。
+已支持生成 **Cloudflare Pages 静态公开体验包**，保留浏览器训练、可视化、本地保存和 JSON 文件操作，关闭账户、云档案和分享功能；使用 `npm run build:pages` 打包，按[发布指南](docs/CLOUDFLARE_PAGES.md)上传。尚未记录已发布的公网网址。
+
+当前 CNN、RNN、Transformer 仅提供结构说明；完整 Java/MySQL 公网部署尚未完成。CFD 案例限于固定几何与物性下的平行板充分发展稳态层流，不代表复杂流场求解能力。后续功能规划见[路线图](docs/ROADMAP.md)。
 
 发行说明：[0.2.0 前端实验室](docs/releases/0.2.0.md) · [0.3.0 后端档案与分享](docs/releases/0.3.0.md) · [0.3.1 中文注释维护版](docs/releases/0.3.1.md)。三个版本均已发布至 [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases)，维护版包含旧库的显式升级要求。
 
-[快速入门](docs/GETTING_STARTED.md) · [后端与数据库](docs/BACKEND.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md) · [Gitee 平台状态](docs/GITEE_SETTINGS.md)
+[快速入门](docs/GETTING_STARTED.md) · [Cloudflare Pages 发布](docs/CLOUDFLARE_PAGES.md) · [后端与数据库](docs/BACKEND.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md) · [Gitee 平台状态](docs/GITEE_SETTINGS.md)
 
 ## 启动完整系统
 

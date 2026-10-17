@@ -1,13 +1,18 @@
 /* 同源接口客户端：会话由浏览器 Cookie 管理，密码与会话凭证不写入本地存储。 */
 (function (root) {
   'use strict';
+  // 只有显式关闭才禁用云端，旧的完整服务部署继续保持原有行为。
+  const cloudEnabled = !root.YUNeuroConfig || root.YUNeuroConfig.cloudEnabled !== false;
   class CloudError extends Error {
     constructor(message, status) { super(message); this.name = 'CloudError'; this.status = status || 0; }
   }
   const client = {
+    get enabled() { return cloudEnabled; },
     csrfToken: null,
     csrfHeaderName: 'X-CSRF-TOKEN',
     async request(path, options = {}) {
+      // 公开体验版不连接后端；直接调用客户端也不能产生接口请求。
+      if (!cloudEnabled) throw new CloudError('公开体验版不提供账号、云档案与云分享。请使用本地保存或导出 JSON。', 0);
       const controller = new AbortController(); let timeout;
       const method = options.method || 'GET', headers = { Accept: 'application/json', ...options.headers };
       // 写操作携带当前会话的 CSRF 令牌；缺少令牌时先获取会话，不自行拼装认证凭证。
