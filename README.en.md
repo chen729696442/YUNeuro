@@ -4,7 +4,7 @@
 
 A public neural-network exploration system. **Version 0.3.1** combines Vue 2 and browser-side JavaScript training with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account.
 
-Release notes: [0.2.0 frontend](docs/releases/0.2.0.md), [0.3.0 archives and sharing](docs/releases/0.3.0.md), [0.3.1 maintenance](docs/releases/0.3.1.md). Existing databases need the explicit comment-checksum upgrade described in the maintenance release.
+Release notes: [0.2.0 frontend](docs/releases/0.2.0.md), [0.3.0 archives and sharing](docs/releases/0.3.0.md), [0.3.1 maintenance](docs/releases/0.3.1.md). All three are published on [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases). Existing databases need the explicit comment-checksum upgrade described in the maintenance release.
 
 ## Run locally
 
