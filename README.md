@@ -4,7 +4,7 @@
 
 当前为 **Vue 2 + 浏览器 JavaScript 计算的可运行前端原型**。无需账号、GPU 或训练服务器。Java 后端与数据库保留为后续阶段，尚未接入。
 
-[快速入门](docs/GETTING_STARTED.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md)
+[快速入门](docs/GETTING_STARTED.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md) · [Gitee 平台状态](docs/GITEE_SETTINGS.md)
 
 ## 运行项目
 
