@@ -1,6 +1,6 @@
 # YUNeuro · 神经网络实验室
 
-**YUNeuro** 中的 **YUN** 来自“运”的拼音，**Neuro** 对应神经网络。
+
 
 **[在线体验 YUNeuro](https://yuneuro.729696442.workers.dev/)** ·https://yuneuro.729696442.workers.dev/ 无需登录，支持浏览器训练与本地保存。
 
