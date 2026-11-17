@@ -1,0 +1,24 @@
+{
+  "id": "lstm",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "name": "小型 LSTM",
+  "description": "六步数值序列预测下一值，观察真实门控、隐藏状态和细胞状态。",
+  "inputDescription": "6 个按时间排列的有限数值；每步 1 个特征。",
+  "task": "序列回归",
+  "datasetKey": "sine-sequence-v1",
+  "dataKeyFields": [],
+  "datasetLabel": "独立正弦序列（按完整序列划分）",
+  "architecture": "单层 LSTM + 线性读出",
+  "strategy": "监督学习 / 小批次 SGD",
+  "runtime": "browser-cpu",
+  "entry": "entry.js",
+  "dependencies": ["../_shared/sequence-data.js"],
+  "defaultConfig": {"hiddenSize": 4, "learningRate": 0.03, "seed": 42},
+  "configSchema": [
+    {"key":"hiddenSize", "label":"隐藏状态维度", "type":"select", "default":4, "options":[{"value":4,"label":"4"},{"value":6,"label":"6"}]},
+    {"key":"learningRate", "label":"学习率", "type":"select", "default":0.03, "options":[{"value":0.001,"label":"0.001"},{"value":0.01,"label":"0.01"},{"value":0.03,"label":"0.03"},{"value":0.08,"label":"0.08"}]},
+    {"key":"seed", "label":"初始化种子", "type":"select", "default":42, "options":[{"value":42,"label":"42"},{"value":7,"label":"7"},{"value":2026,"label":"2026"}]}
+  ],
+  "capabilities": {"training":true,"singleStep":true,"checkpoint":true,"gradients":true,"tensors":true,"view2d":true,"view3d":true,"cloudArchive":false}
+}

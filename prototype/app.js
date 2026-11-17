@@ -27,7 +27,7 @@
     mixins:window.CloudUiMixin?[window.CloudUiMixin]:[],
     data:{
       fontScale:readFontScale(),fontPanelOpen:false,
-      view:'lab',nav:[{key:'lab',label:'实验工作台',icon:'grid'},{key:'cases',label:'案例库',icon:'book'},{key:'compare',label:'对照实验',icon:'compare'},{key:'library',label:'网络图谱',icon:'network'},{key:'functions',label:'函数实验',icon:'function'},{key:'backprop',label:'反向传播',icon:'back'},{key:'cfd',label:'CFD 代理模型',icon:'flow'}],
+      view:location.hash==='#models'?'models':'lab',modelsOpened:location.hash==='#models',nav:[{key:'lab',label:'实验工作台',icon:'grid'},{key:'models',label:'多模型工作台',icon:'network'},{key:'cases',label:'案例库',icon:'book'},{key:'compare',label:'对照实验',icon:'compare'},{key:'library',label:'网络图谱',icon:'network'},{key:'functions',label:'函数实验',icon:'function'},{key:'backprop',label:'反向传播',icon:'back'},{key:'cfd',label:'CFD 代理模型',icon:'flow'}],
       config:{hidden:[4,3],activation:'tanh',learningRate:0.08,dataset:'circle',seed:42,loss:'bce'},
       validation:engine.metrics('validation'),splitInfo:engine.splitInfo,finalized:false,testMetrics:null,testExposure:0,plotCondition:0,comparisonPreset:null,
       datasets:[{key:'circle',label:'环形',points:datasetIcons.circle},{key:'xor',label:'异或',points:datasetIcons.xor},{key:'spiral',label:'螺旋',points:datasetIcons.spiral}],
@@ -41,8 +41,8 @@
     },
     computed:{
       currentNav(){return this.nav.find(n=>n.key===this.view)||this.nav[0];},
-      pageTitle(){return {lab:'看见神经网络如何学习',cases:'从一个问题，开始一次探索',compare:'只改变一个条件，观察差异',cfd:'从流动数据，到神经网络代理模型',library:'神经网络，不止一种结构',functions:'一个函数，怎样改变计算',backprop:'沿着梯度，回看每一步'}[this.view];},
-      pageSubtitle(){return {lab:this.exampleLoaded?'已载入训练集上真实计算 600 步的示例；验证集独立观察，测试集尚未评估。':'训练集更新参数，验证集观察表现，测试集留作冻结模型后的最终评估。',cases:'每个案例都包含问题、操作路径、观测指标与适用边界。',compare:'同步训练，固定数据、划分、初始参数和步数；使用共同的验证指标。',cfd:'用简化数值求解生成数据，按流动工况划分，再训练小型 MLP。',library:'了解不同网络的连接方式、适用任务与当前可探索的内容。',functions:'拖动输入值，观察函数形状、局部导数和误差惩罚。',backprop:'从一个训练样本出发，检查前向计算、损失、梯度与参数更新。'}[this.view];},
+      pageTitle(){return {models:'同一工作台，观察不同模型',lab:'看见神经网络如何学习',cases:'从一个问题，开始一次探索',compare:'只改变一个条件，观察差异',cfd:'从流动数据，到神经网络代理模型',library:'神经网络，不止一种结构',functions:'一个函数，怎样改变计算',backprop:'沿着梯度，回看每一步'}[this.view];},
+      pageSubtitle(){if(this.view==='models')return '选择模型、运行真实小案例；二维与三维共享参数，切换模型自动保存并恢复检查点。';return {lab:this.exampleLoaded?'已载入训练集上真实计算 600 步的示例；验证集独立观察，测试集尚未评估。':'训练集更新参数，验证集观察表现，测试集留作冻结模型后的最终评估。',cases:'每个案例都包含问题、操作路径、观测指标与适用边界。',compare:'同步训练，固定数据、划分、初始参数和步数；使用共同的验证指标。',cfd:'用简化数值求解生成数据，按流动工况划分，再训练小型 MLP。',library:'了解不同网络的连接方式、适用任务与当前可探索的内容。',functions:'拖动输入值，观察函数形状、局部导数和误差惩罚。',backprop:'从一个训练样本出发，检查前向计算、损失、梯度与参数更新。'}[this.view];},
       isRegression(){return ['regression','outliers','cfd'].includes(this.config.dataset);},
       lossLabel(){return this.config.loss.toUpperCase();},
       outputLabel(){return this.isRegression?'Linear':'Sigmoid';},
@@ -105,7 +105,7 @@
       onFontFocusOut(event){if(!event.currentTarget.contains(event.relatedTarget))this.fontPanelOpen=false;},
       fmt(value,digits=3){return Number.isFinite(Number(value))?Number(value).toFixed(digits):'—';},
       notify(message){clearTimeout(this._toastTimer);this.toast=message;this._toastTimer=setTimeout(()=>this.toast='',3500);},
-      setView(view){this.pause();this.view=view;if(view==='backprop')this.updateBatchGradient();if(view==='lab'){this.testExposure=this.readTestExposure();this.$nextTick(()=>this.drawDecision());}},
+      setView(view){this.pause();if(this.view==='models'&&view!=='models'&&this.$refs.modelWorkbench){this.$refs.modelWorkbench.pause();this.$refs.modelWorkbench.saveCurrent().catch(e=>this.notify(e.message));}if(view==='models')this.modelsOpened=true;this.view=view;window.history.replaceState(null,'',location.pathname+location.search+(view==='models'?'#models':''));if(view==='backprop')this.updateBatchGradient();if(view==='lab'){this.testExposure=this.readTestExposure();this.$nextTick(()=>this.drawDecision());}},
       layerName(l){return l===0?'输入层':l===this.config.hidden.length+1?'输出层':'隐藏层 '+l;},
       nodeRadius(l){return Math.min(20,82/Math.max(1,this.networkPositions[l].length-1));},
       nodeValue(l,j){return this.trace.activations[l]?.[j]||0;},

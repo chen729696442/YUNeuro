@@ -1,0 +1,17 @@
+{
+  "id": "mlp", "protocolVersion": 1, "version": "1.0.0", "order": 1,
+  "name": "MLP", "description": "小型全连接网络；通过适配器保留原有计算引擎。",
+  "architecture": "多层感知机", "strategy": "监督学习", "task": "二维分类与回归",
+  "inputDescription": "两个数值输入、一个分类概率或回归输出；内置数据与划分。",
+  "datasetLabel": "二维分类／回归", "datasetKey": "legacy-mlp",
+  "dataKeyFields": ["dataset", "seed"],
+  "capabilities": {"training": true, "graph": true, "gradients": true, "checkpoint": true},
+  "defaultConfig": {"dataset": "circle", "width": 4, "activation": "tanh", "learningRate": 0.08, "seed": 42},
+  "configSchema": [
+    {"key":"dataset","label":"案例与数据","type":"select","options":[{"value":"circle","label":"圆环分类"},{"value":"xor","label":"异或分类"},{"value":"spiral","label":"螺旋分类"},{"value":"regression","label":"正弦回归"}]},
+    {"key":"width","label":"两层隐藏层宽度","type":"select","options":[{"value":4,"label":"4 / 3"},{"value":8,"label":"8 / 7"}]},
+    {"key":"activation","label":"激活函数","type":"select","options":[{"value":"tanh","label":"Tanh"},{"value":"relu","label":"ReLU"},{"value":"sigmoid","label":"Sigmoid"}]},
+    {"key":"learningRate","label":"学习率","type":"select","options":[{"value":0.01,"label":"0.01"},{"value":0.03,"label":"0.03"},{"value":0.08,"label":"0.08"}]},
+    {"key":"seed","label":"随机种子","type":"select","options":[{"value":42,"label":"42"},{"value":7,"label":"7"}]}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "transformer",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "name": "小型 Transformer",
+  "description": "单层、双头、因果自注意力的短序列预测；包含位置编码、残差、层归一化及前馈层。",
+  "inputDescription": "6 个按时间排列的有限数值；每步 1 个特征。",
+  "task": "序列回归",
+  "datasetKey": "sine-sequence-v1",
+  "dataKeyFields": [],
+  "datasetLabel": "独立正弦序列（按完整序列划分）",
+  "architecture": "单层双头因果 Transformer + 线性读出",
+  "strategy": "监督学习 / 小批次 SGD",
+  "runtime": "browser-cpu",
+  "entry": "entry.js",
+  "dependencies": ["../_shared/sequence-data.js"],
+  "defaultConfig": {"modelWidth": 4, "learningRate": 0.01, "seed": 42},
+  "configSchema": [
+    {"key":"modelWidth", "label":"模型宽度（双头）", "type":"select", "default":4, "options":[{"value":4,"label":"4（每头 2 维）"},{"value":6,"label":"6（每头 3 维）"}]},
+    {"key":"learningRate", "label":"学习率", "type":"select", "default":0.01, "options":[{"value":0.001,"label":"0.001"},{"value":0.01,"label":"0.01"},{"value":0.03,"label":"0.03"}]},
+    {"key":"seed", "label":"初始化种子", "type":"select", "default":42, "options":[{"value":42,"label":"42"},{"value":7,"label":"7"},{"value":2026,"label":"2026"}]}
+  ],
+  "capabilities": {"training":true,"singleStep":true,"checkpoint":true,"gradients":true,"tensors":true,"attention":true,"view2d":true,"view3d":true,"cloudArchive":false}
+}

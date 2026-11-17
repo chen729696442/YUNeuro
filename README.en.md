@@ -20,13 +20,15 @@ An open-source neural-network visualization lab for public self-directed learnin
 
 **Version 0.3.1 is released, runs locally and remains under active development.** Implemented features include small-MLP classification and regression, numerical forward/backward inspection, seven learning cases, single-factor comparisons, a simplified CFD surrogate workflow, local files, personal cloud archives and revocable read-only sharing. See “Implemented and limited” below for details.
 
+**Unreleased development addition:** one model workbench for actual browser-side training of small MLP, CNN, LSTM, Transformer and parallel-plate PINN models, with 2D/rotatable 3D structures, real tensor observations, checkpoint switching and frozen final evaluation. Run `npm start`, then open [the workbench](http://127.0.0.1:5173/#models). Its IndexedDB/JSON archives are separate from the existing cloud formats. These are small built-in cases; a 3D structure layout does not provide 3D flow solving. See [plugin documentation](docs/MODEL_PLUGINS.md).
+
 **Technology:** Vue 2 and browser-side JavaScript training, with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account. Signed-in users can save and restore workbench and comparison experiments and create read-only shares. The server handles storage and access control; it does not train networks.
 
 The rename retains the `jianwei-experiment` / `jianwei-comparison` JSON formats, browser storage keys, database names and internal identifiers for compatibility with existing experiments, font settings and cloud archives. No data migration is required for this rename.
 
 The **static public demo is live on [Cloudflare Workers](https://yuneuro.729696442.workers.dev/)**. It retains browser-side training, visualization, local saves and JSON files, with accounts, cloud archives and sharing disabled. All 19 UI checks and 11 font-size checks passed against the live URL on 2026-10-17; reachability may vary by network. Generate static assets with `npm run build:pages`; the [deployment guide (Chinese)](docs/CLOUDFLARE_PAGES.md) distinguishes the current Workers deployment from the optional Pages workflow.
 
-CNN, RNN and Transformer currently provide structural explanations only; full Java/MySQL public deployment is not complete. The CFD case is limited to fully developed steady laminar flow between parallel plates with fixed geometry and fluid properties. It does not establish complex-flow solving capability. See the [roadmap](docs/ROADMAP.md) for proposed work.
+In released v0.3.1, CNN, RNN and Transformer provide structural explanations only; the development addition above supplies real training in a separate workbench. Pushing Gitee does not automatically update the public demo. Full Java/MySQL public deployment remains incomplete. CFD and PINN cases are limited to steady parallel-plate flow with fixed physical conditions. See the [roadmap](docs/ROADMAP.md).
 
 Release notes: [0.2.0 frontend](docs/releases/0.2.0.md), [0.3.0 archives and sharing](docs/releases/0.3.0.md), [0.3.1 maintenance](docs/releases/0.3.1.md). All three are published on [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases). Existing databases need the explicit comment-checksum upgrade described in the maintenance release.
 

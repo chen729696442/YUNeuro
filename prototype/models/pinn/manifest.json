@@ -1,0 +1,30 @@
+{
+  "id": "pinn",
+  "name": "PINN · 平行板流动",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "entry": "entry.js",
+  "description": "以单隐藏层 Tanh MLP 最小化方程残差和壁面边界误差，求解固定物理条件下的一维稳态平行板速度剖面。",
+  "architecture": "MLP",
+  "strategy": "物理约束训练",
+  "task": "一维稳态边值问题",
+  "inputDescription": "一个无量纲坐标 z∈[-1,1]；固定方程 u''+2=0，壁面 u(-1)=u(1)=0。",
+  "datasetLabel": "平行板方程与边界（无量纲）",
+  "datasetKey": "channel-pinn-v1",
+  "defaultConfig": {
+    "hidden": 8,
+    "activation": "tanh",
+    "learningRate": 0.01,
+    "boundaryWeight": 2,
+    "seed": 42,
+    "dataset": "channel-pinn"
+  },
+  "configSchema": [
+    {"key":"hidden","label":"隐藏神经元数","type":"select","options":[{"value":4,"label":"4"},{"value":8,"label":"8"},{"value":12,"label":"12"}]},
+    {"key":"learningRate","label":"学习率","type":"select","options":[{"value":0.003,"label":"0.003"},{"value":0.01,"label":"0.01"},{"value":0.02,"label":"0.02"}]},
+    {"key":"boundaryWeight","label":"边界损失权重","type":"select","options":[{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":5,"label":"5"}]},
+    {"key":"seed","label":"初始化种子","type":"select","options":[{"value":7,"label":"7"},{"value":42,"label":"42"},{"value":123,"label":"123"}]}
+  ],
+  "capabilities": {"training":true,"singleStep":true,"checkpoint":true,"gradients":true,"view2d":true,"view3d":true,"tensors":true,"cloudArchive":false,"physicsResidual":true,"profile":true},
+  "limits": "固定几何、物性和充分发展稳态层流；无多维流场或一般 PDE 求解能力。边界是所有阶段共用的已知约束，内部核验坐标独立划分。"
+}

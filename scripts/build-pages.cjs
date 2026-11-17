@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const root = fs.realpathSync(path.join(__dirname, '..'));
+const discoveredModels = require('./model-catalog.cjs').generate();
 const output = path.join(root, '.local', 'cloudflare-pages');
 const site = path.join(output, 'site');
 const archive = path.join(output, 'yuneuro-pages.zip');
@@ -13,6 +14,8 @@ const assets = [
   'typography.css', 'cloud-ui.css', 'cfd.js', 'engine.js', 'experiments.js',
   'learning-views.js', 'cloud-client.js', 'cloud-views.js', 'app.js',
   'deployment-config.js', 'vendor/vue.min.js', 'THIRD_PARTY_NOTICES.md',
+  'model-core.js', 'model-catalog.js', 'model-registry.js', 'model-workbench.js', 'model-workbench.css',
+  ...discoveredModels.assets,
 ];
 
 // 生成标准 ZIP（Deflate + CRC32）；固定时间戳使相同源码产生相同文件包。

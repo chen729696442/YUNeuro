@@ -1,0 +1,26 @@
+{
+  "id": "cnn",
+  "name": "小型 CNN",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "entry": "entry.js",
+  "architecture": "CNN",
+  "strategy": "监督学习",
+  "description": "8×8 合成横线与竖线分类：卷积、Tanh、平均池化和分类输出。",
+  "task": "classification",
+  "dataset": "synthetic-lines-v1",
+  "input": "8×8 单通道图像，像素范围 0–1",
+  "inputDescription": "8×8 单通道图像，像素范围 0–1",
+  "datasetKey": "synthetic-lines-v1",
+  "dataKeyFields": ["seed"],
+  "datasetLabel": "合成横线与竖线图像",
+  "defaultConfig": { "seed": 42, "learningRate": 0.08, "channels": 2 },
+  "configSchema": [
+    { "key": "channels", "label": "卷积通道", "type": "select", "options": [{ "value": 2, "label": "2 个" }, { "value": 4, "label": "4 个" }] },
+    { "key": "learningRate", "label": "学习率", "type": "number", "min": 0.001, "max": 0.3, "step": 0.001 },
+    { "key": "seed", "label": "随机种子", "type": "number", "min": 1, "max": 999999, "step": 1 }
+  ],
+  "capabilities": { "train": true, "step": true, "checkpoint": true, "gradients": true, "features": true, "view2d": true, "view3d": true },
+  "observations": ["卷积核", "特征图", "池化结果", "参数梯度"],
+  "limits": "仅内置小图像案例，不支持任意图像尺寸或大规模图像训练。"
+}

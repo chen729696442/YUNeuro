@@ -18,13 +18,15 @@
 
 **当前版本：v0.3.1，已发布，可在本地运行，持续迭代中。** 已实现小型 MLP 分类与回归训练、前向与反向传播数值检查、7 个学习案例、单变量对照实验、简化 CFD 代理模型流程，以及本地保存、个人云档案和可撤销的只读分享。具体操作见下方“当前可以做什么”。
 
+**仓库开发版新增多模型工作台（尚未发布新 Release）：** 同一界面真实训练 MLP、小型 CNN、LSTM、Transformer 和平行板 PINN，支持二维／可旋转三维结构、真实张量观察、检查点切换恢复及冻结终评。运行 `npm start` 后访问 **[多模型工作台](http://127.0.0.1:5173/#models)**。新工作台使用独立 IndexedDB 和 JSON 存档，暂不接入旧版云档案；小模型及三维布局不代表任意模型或三维流场求解能力。[插件开发说明](docs/MODEL_PLUGINS.md)。
+
 **技术栈：Vue 2 + 浏览器 JavaScript 计算，Java 21 / Spring Boot 4.1.1 + MySQL 保存个人实验档案。** 浏览案例、训练和本地实验无需登录；登录后可保存、恢复工作台与对照实验，并创建只读分享。服务器负责保存与权限控制，不执行网络训练。
 
 更名保留 `jianwei-experiment` / `jianwei-comparison` JSON 格式、浏览器存储键、数据库名及内部标识，兼容现有实验、字号设置和云档案；本次更名无需迁移数据。
 
 **静态公开体验版已上线至 [Cloudflare Workers](https://yuneuro.729696442.workers.dev/)**，保留浏览器训练、可视化、本地保存和 JSON 文件操作，关闭账户、云档案和分享功能。2026-10-17 已在实际网址通过界面 19 项及字号 11 项检查；访问情况仍与访客网络有关。使用 `npm run build:pages` 生成静态包，当前 Workers 部署与可选 Pages 路径见[发布指南](docs/CLOUDFLARE_PAGES.md)。
 
-当前 CNN、RNN、Transformer 仅提供结构说明；完整 Java/MySQL 公网部署尚未完成。CFD 案例限于固定几何与物性下的平行板充分发展稳态层流，不代表复杂流场求解能力。后续功能规划见[路线图](docs/ROADMAP.md)。
+已发布的 v0.3.1 中 CNN、RNN、Transformer 仅提供结构说明；上述开发版的真实训练位于新增“多模型工作台”。现有公网地址不会因 Gitee 推送自动更新。完整 Java/MySQL 公网部署尚未完成。CFD 与 PINN 案例均限固定条件下的平行板稳态层流，不代表复杂流场求解能力。后续功能规划见[路线图](docs/ROADMAP.md)。
 
 发行说明：[0.2.0 前端实验室](docs/releases/0.2.0.md) · [0.3.0 后端档案与分享](docs/releases/0.3.0.md) · [0.3.1 中文注释维护版](docs/releases/0.3.1.md)。三个版本均已发布至 [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases)，维护版包含旧库的显式升级要求。
 
@@ -68,6 +70,8 @@ node prototype/server.mjs
 
 以下为可视化实验界面示例。数值对应截图中的配置与步数，不是对其他实验的效果承诺；云档案操作见快速入门。
 
+![多模型工作台开发版](prototype/preview/yuneuro-multimodel.png)
+
 ![实验工作台](prototype/preview/yuneuro-workbench.png)
 
 ![单变量对照实验](prototype/preview/yuneuro-compare.png)
@@ -78,6 +82,7 @@ node prototype/server.mjs
 
 | 模块 | 已实现的操作与范围 |
 | --- | --- |
+| 多模型工作台（开发版） | MLP、8×8 合成图像 CNN、六步序列 LSTM／小型双头 Transformer、一维平行板 PINN；二维／三维结构、真实观察、本地检查点和冻结终评 |
 | 实验工作台 | 环形、异或、螺旋二分类，正弦回归、离群点回归、CFD 速度代理；小型 MLP 的开始、暂停、单步与重置 |
 | 神经元检查 | 选择节点与训练样本，查看加权输入、偏置、激活值及输出 |
 | 训练与评价 | 分别观察训练、验证指标；确定配置后冻结模型，再计算一次测试指标 |
@@ -123,6 +128,8 @@ node prototype/verify-comparison-state.cjs
 ```
 
 浏览器检查需 `npm ci`、本机 Google Chrome 和已启动的页面服务：
+
+多模型数值与插件契约使用 `npm run test:models`；多模型浏览器交互使用 `npm run test:models:ui`。新增插件后执行 `npm run build:models`，`npm start` 和 `npm run build:pages` 也会重新生成目录。Java 打包前同样先生成目录。
 
 ```sh
 node scripts/check.cjs --ui

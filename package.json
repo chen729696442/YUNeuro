@@ -16,7 +16,10 @@
     "test": "node scripts/check.cjs",
     "test:ui": "node scripts/check.cjs --ui",
     "test:api": "node scripts/verify-backend.cjs",
-    "test:cloud": "node prototype/verify-cloud-ui.cjs"
+    "test:cloud": "node prototype/verify-cloud-ui.cjs",
+    "build:models": "node scripts/model-catalog.cjs",
+    "test:models": "node scripts/check-models.cjs",
+    "test:models:ui": "node prototype/verify-model-ui.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
