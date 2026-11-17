@@ -72,12 +72,12 @@
         for (var t = 0; t < 6; t += 1) {
           nodes.push({id:'x' + t, label:'x' + (t+1), layer:t, value:sample.x[t]});
           nodes.push({id:'h' + t, label:'h' + (t+1) + ' 均值', layer:t, value:trace.h[t].reduce(function (a,b) {return a+b;},0)/H});
-          edges.push({source:'x' + t, target:'h' + t, label:'输入与门控'});
-          if (t) edges.push({source:'h'+(t-1), target:'h'+t, label:'状态传递（共享参数）'});
+          edges.push({source:'x' + t, target:'h' + t, kind:'structure', label:'输入与门控'});
+          if (t) edges.push({source:'h'+(t-1), target:'h'+t, kind:'structure', label:'状态传递（共享参数）'});
         }
         nodes.push({id:'prediction', label:'下一步预测', layer:6, value:result.prediction.data});
-        edges.push({source:'h5', target:'prediction', label:'线性读出'});
-        return {graph:{nodes:nodes,edges:edges}, tensors:[
+        edges.push({source:'h5', target:'prediction', kind:'structure', label:'线性读出'});
+        return {graph:{nodes:nodes,edges:edges,edgeValueLabel:'结构关系（不代表单个权重）'}, tensors:[
           {label:'输入序列',shape:[6,1],values:sample.x.slice(),axes:['时间步','特征'],scope:'所选独立序列'},
           tensor('隐藏状态 h',trace.h), tensor('细胞状态 c',trace.c), tensor('输入门 i',trace.i), tensor('遗忘门 f',trace.f), tensor('输出门 o',trace.o), tensor('候选状态 g',trace.g),
           {label:'预测与目标',shape:[2],values:[result.prediction.data,sample.y],axes:['预测、目标'],scope:'下一时间步'}

@@ -102,15 +102,15 @@
         for (var head=0;head<heads;head+=1) {
           var headValues=result.contexts[5].slice(head*headWidth,(head+1)*headWidth);
           nodes.push({id:'head'+head,label:'头 '+(head+1)+' 上下文均值',layer:1,value:headValues.reduce(function (a,b) {return a+b;},0)/headWidth});
-          for(var source=0;source<6;source+=1) edges.push({source:'token'+source,target:'head'+head,weight:result.attention[head][5][source],label:'末位置注意力系数'});
+          for(var source=0;source<6;source+=1) edges.push({source:'token'+source,target:'head'+head,weight:result.attention[head][5][source],kind:'attention',label:'末位置注意力系数'});
         }
         for(var dim=0;dim<D;dim+=1) {
           nodes.push({id:'representation'+dim,label:'表示 '+(dim+1),layer:2,value:result.representations[5][dim]});
-          for(var h=0;h<heads;h+=1) edges.push({source:'head'+h,target:'representation'+dim,label:'投影、残差与前馈'});
+          for(var h=0;h<heads;h+=1) edges.push({source:'head'+h,target:'representation'+dim,kind:'structure',label:'投影、残差与前馈'});
         }
         nodes.push({id:'prediction',label:'下一步预测',layer:3,value:result.prediction.data});
-        for(var d=0;d<D;d+=1) edges.push({source:'representation'+d,target:'prediction',weight:readout[d].data,label:'线性读出权重'});
-        return {graph:{nodes:nodes,edges:edges},tensors:[
+        for(var d=0;d<D;d+=1) edges.push({source:'representation'+d,target:'prediction',weight:readout[d].data,kind:'parameter',label:'线性读出权重'});
+        return {graph:{nodes:nodes,edges:edges,edgeValueLabel:'注意力系数／读出权重；其余为结构关系'},tensors:[
           {label:'输入序列',shape:[6,1],values:sample.x.slice(),axes:['时间步','特征'],scope:'所选独立序列'},
           {label:'嵌入与位置编码',shape:[6,D],values:result.positions.flat(),axes:['时间步','模型维度'],scope:'所选独立序列'},
           {label:'注意力（头 1）',shape:[6,6],values:result.attention[0].flat(),axes:['查询位置','来源位置'],scope:'含因果掩码；每行权重和为 1'},

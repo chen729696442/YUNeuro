@@ -200,8 +200,8 @@
     var edges=[];
     field.hidden.forEach(function (value,i) {
       nodes.push({id:'h'+i,label:'Tanh '+(i+1),layer:1,value:value});
-      edges.push({source:'input',target:'h'+i,weight:self._parameters[i*3].data});
-      edges.push({source:'h'+i,target:'output',weight:self._parameters[i*3+2].data});
+      edges.push({source:'input',target:'h'+i,weight:self._parameters[i*3].data,kind:'parameter',label:'输入权重'});
+      edges.push({source:'h'+i,target:'output',weight:self._parameters[i*3+2].data,kind:'parameter',label:'读出权重'});
     });
     nodes.push({id:'output',label:'速度 u',layer:2,value:field.u});
     var profile=this._coordinates[split].map(function (coordinate) {
@@ -209,7 +209,7 @@
       return {x:coordinate,prediction:measured.u,reference:1-coordinate*coordinate,residual:measured.residual};
     });
     return {
-      graph:{nodes:nodes,edges:edges},
+      graph:{nodes:nodes,edges:edges,edgeValueLabel:'连接权重（当前参数）'},
       sample:{input:[z],target:1-z*z,prediction:field.u},
       tensors:[
         {label:'速度与坐标导数',shape:[4],values:[field.u,field.first,field.second,field.residual],axes:['u / du/dz / d²u/dz² / 方程残差'],scope:split+' 中选定坐标'},

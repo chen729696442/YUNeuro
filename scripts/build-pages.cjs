@@ -14,7 +14,7 @@ const assets = [
   'typography.css', 'cloud-ui.css', 'cfd.js', 'engine.js', 'experiments.js',
   'learning-views.js', 'cloud-client.js', 'cloud-views.js', 'app.js',
   'deployment-config.js', 'vendor/vue.min.js', 'THIRD_PARTY_NOTICES.md',
-  'model-core.js', 'model-catalog.js', 'model-registry.js', 'model-workbench.js', 'model-workbench.css',
+  'model-core.js', 'model-catalog.js', 'model-registry.js', 'model-graph.js', 'model-workbench.js', 'model-workbench.css',
   ...discoveredModels.assets,
 ];
 

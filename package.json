@@ -19,7 +19,8 @@
     "test:cloud": "node prototype/verify-cloud-ui.cjs",
     "build:models": "node scripts/model-catalog.cjs",
     "test:models": "node scripts/check-models.cjs",
-    "test:models:ui": "node prototype/verify-model-ui.cjs"
+    "test:models:ui": "node prototype/verify-model-ui.cjs",
+    "test:models:graph": "node prototype/verify-model-graph.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

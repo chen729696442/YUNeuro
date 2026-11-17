@@ -22,6 +22,8 @@ An open-source neural-network visualization lab for public self-directed learnin
 
 **Unreleased development addition:** one model workbench for actual browser-side training of small MLP, CNN, LSTM, Transformer and parallel-plate PINN models, with 2D/rotatable 3D structures, real tensor observations, checkpoint switching and frozen final evaluation. Run `npm start`, then open [the workbench](http://127.0.0.1:5173/#models). Its IndexedDB/JSON archives are separate from the existing cloud formats. These are small built-in cases; a 3D structure layout does not provide 3D flow solving. See [plugin documentation](docs/MODEL_PLUGINS.md).
 
+The graph now encodes response magnitude continuously and offers a same-sample update difference view. Node color/size and numeric edge widths follow real values; switching samples clears the comparison baseline. Topology normally stays fixed during training. Run `npm run test:models:graph` for the dedicated browser checks.
+
 **Technology:** Vue 2 and browser-side JavaScript training, with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account. Signed-in users can save and restore workbench and comparison experiments and create read-only shares. The server handles storage and access control; it does not train networks.
 
 The rename retains the `jianwei-experiment` / `jianwei-comparison` JSON formats, browser storage keys, database names and internal identifiers for compatibility with existing experiments, font settings and cloud archives. No data migration is required for this rename.
@@ -64,7 +66,7 @@ Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Local training needs no n
 
 Archives are immutable snapshots: saving later training creates a new archive instead of overwriting an existing one. Shares retain the saved content. Revocation cannot recover downloaded copies.
 
-`source: browser-reported` identifies uploaded results. Shape/range and ownership checks do **not** independently reproduce training or certify authenticity. CNN/RNN/Transformer provide structural explanations only. The CFD example does not establish complex-flow or shock prediction capability; no learning-outcome study has been conducted.
+`source: browser-reported` identifies uploaded results. Shape/range and ownership checks do **not** independently reproduce training or certify authenticity. The development models remain limited to the small built-in tasks described above. The CFD example does not establish complex-flow or shock prediction capability; no learning-outcome study has been conducted.
 
 The static demo has public HTTPS access. Full Java/MySQL public deployment, password/email recovery, rate limiting, multi-instance sessions and automatic database backups are not implemented. This release does not claim production readiness for the complete service.
 

@@ -117,7 +117,8 @@ const session = new Core.SupervisedSession({
 {
   graph: {
     nodes: [{id: 'hidden-0', label: '隐藏单元', layer: 1, value: 0.12}],
-    edges: [{source: 'input-0', target: 'hidden-0', weight: 0.31}]
+    edges: [{source: 'input-0', target: 'hidden-0', kind: 'parameter', weight: 0.31}],
+    edgeValueLabel: '连接权重（当前参数）'
   },
   tensors: [{
     label: '特征图 1',
@@ -133,6 +134,10 @@ const session = new Core.SupervisedSession({
 上例数值仅解释字段，不是性能或训练结果。二维和三维结构视图读取同一 `graph`，切换视角不改变权重、更新步数或数据。三维表示计算拓扑的空间布局，不是神经网络的物理真实形状；空间布局也不会把一维平行板案例变成三维 CFD 求解。
 
 CNN 通道节点是聚合视图，应说明边权是否为均值，而不能把聚合连接冒充完整展开计算图。LSTM 时间步、Transformer 注意力、PINN 坐标和残差都有不同轴含义，不能只返回一组无说明的数值。
+
+边的 `kind` 区分 `parameter`（参数）、`aggregate`（参数聚合量）、`attention`（当前样本的注意力系数）和 `structure`（固定运算关系）。结构边即使因兼容性保留 `weight:1`，也不按可学习权重渲染。注意力系数变化不能解释为因果证据。
+
+公共 `model-graph.js` 将真实响应映射为连续颜色、节点半径和连线粗细；响应采用固定单调尺度。“本次更新变化”使用同一实验、同一样本的更新前后差值，并明确按本次最大绝对差缩放。换模型、换样本或新建实验时清除对照，避免混淆输入变化和训练变化。该差值对照只保留在当前会话，载入档案后先显示当前响应，下一次更新再重建；不伪造过去的计算轨迹。暂停和冻结后不播放虚构流动，视角及节点选择不修改参数。
 
 通用会话的 `gradients` 是上一次训练小批次的裁剪前均值梯度；`gradientNorm`、`gradientScale` 给出裁剪信息。结构和特征图是在当前参数下重算的观察，不能把它们与更新前的梯度描述成同一个时间点。旧 MLP 的单样本局部梯度和全批更新梯度也须继续区分。
 

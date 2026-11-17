@@ -21,8 +21,8 @@
         if(split!=='train')throw new Error('MLP 适配器只开放训练样本观察；测试指标通过冻结终评获取。');
         const t = engine.trace(index), nodes = [], edges = [];
         t.activations.forEach((layer,l) => layer.forEach((value,j) => nodes.push({id:l+'-'+j,label:l===0?'输入 '+(j+1):l===t.activations.length-1?'输出':'神经元 '+(j+1),layer:l,value})));
-        engine.weights.forEach((matrix,l) => matrix.forEach((row,j) => row.forEach((weight,i) => edges.push({source:l+'-'+i,target:(l+1)+'-'+j,weight}))));
-        return {graph:{nodes,edges},sample:{input:t.sample.x,target:t.sample.y,prediction:t.prediction},tensors:[
+        engine.weights.forEach((matrix,l) => matrix.forEach((row,j) => row.forEach((weight,i) => edges.push({source:l+'-'+i,target:(l+1)+'-'+j,weight,kind:'parameter',label:'参数权重'}))));
+        return {graph:{nodes,edges,edgeValueLabel:'连接权重（当前参数）'},sample:{input:t.sample.x,target:t.sample.y,prediction:t.prediction},tensors:[
           {label:'选定样本的隐藏层激活',shape:[cfg.width],values:t.activations[1],scope:'当前参数；训练样本 #'+index},
           {label:'第一层权重',shape:[cfg.width,2],values:engine.weights[0].flat(),scope:'当前参数'},
           {label:'第一层单样本梯度',shape:[cfg.width,2],values:t.gradWeights[0].flat(),scope:'单样本梯度；实际更新使用全训练集平均梯度'}

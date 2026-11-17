@@ -47,10 +47,11 @@
             <p class="mw-help">测试集仅在冻结后终评；PINN 数量指内部坐标，已知壁面另列。</p>
           </div>
         </section>
-        <section class="panel mw-network" aria-labelledby="mw-network-title"><div class="panel-heading"><h2 id="mw-network-title">计算结构</h2><div class="mw-view-toggle" role="group" aria-label="结构视图维度"><button type="button" :aria-pressed="dimension==='2d'" @click="setDimension('2d')">二维</button><button type="button" :disabled="!canView3d" :aria-pressed="dimension==='3d'" @click="setDimension('3d')">三维</button></div></div>
+        <section class="panel mw-network" aria-labelledby="mw-network-title"><div class="panel-heading"><h2 id="mw-network-title">计算结构与训练变化</h2><div class="mw-view-toggle" role="group" aria-label="结构视图维度"><button type="button" :aria-pressed="dimension==='2d'" @click="setDimension('2d')">二维</button><button type="button" :disabled="!canView3d" :aria-pressed="dimension==='3d'" @click="setDimension('3d')">三维</button></div></div>
+          <div class="mw-graph-controls"><label class="mw-field">观察方式<select aria-label="计算图观察方式" v-model="graphMode" @change="drawNetwork"><option value="response">当前响应强度</option><option value="change">本次更新变化</option></select></label><div class="mw-live-values"><span>训练样本 #{{sampleIndex+1}} · 更新 {{train.step||0}}</span><span v-if="graphVisual.changeReady">最大 |Δ节点值| {{number(graphVisual.nodeDeltaMax)}}<br>最大 |Δ连线值| {{number(graphVisual.edgeDeltaMax)}}</span><span v-else>尚无同一样本的更新对照，当前显示响应。</span></div></div>
           <canvas ref="network" class="mw-network-canvas" role="img" :aria-label="manifest.name+'的'+(dimension==='3d'?'三维':'二维')+'计算结构；节点可在下方选择'" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></canvas>
           <div class="mw-camera" v-if="dimension==='3d'"><span>拖动旋转结构</span><button class="button quiet" type="button" @click="orbit(-.2,0)" aria-label="向左旋转三维结构">左转</button><button class="button quiet" type="button" @click="orbit(.2,0)" aria-label="向右旋转三维结构">右转</button><button class="button quiet" type="button" @click="orbit(0,.15)" aria-label="向上旋转三维结构">俯仰</button><button class="button quiet" type="button" @click="resetCamera">复位</button></div>
-          <div class="mw-graph-note">{{observation.summary || '节点和连线是计算结构的表达，不表示网络具有固定的物理外形。'}}<span v-if="dimension==='3d'">三维表示结构布局，与数据维数不同。</span></div>
+          <div class="mw-graph-note"><div class="mw-graph-legend"><span>紫：正值／增加</span><span>青：负值／减少</span><span>灰线：固定运算关系</span></div><span>{{graphVisual.mode==='change'?'节点颜色、大小和连线粗细按本次更新的最大绝对变化缩放；零变化保持淡色。':'节点颜色、大小随响应幅度变化，连线粗细随数值幅度变化；使用固定单调尺度。'}}</span><span>{{graph.edgeValueLabel || '连线表示插件声明的计算关系。'}}</span>{{observation.summary || '网络拓扑通常保持不变；变化的是响应与参数。可点击节点查看数值。'}}<span v-if="dimension==='3d'">三维表示结构布局，与数据维数不同。</span></div>
           <div class="mw-training"><button type="button" class="button primary" :disabled="busy||frozen||computing||!canTrain" @click="running?pause():start()">{{running?'暂停训练':'开始训练'}}</button><button type="button" class="button" :disabled="busy||running||frozen||computing||!canStep" @click="singleStep">单次更新</button><span>更新 <b>{{train.step || 0}}</b> / 10,000</span><small v-if="!canTrain">此插件未开放训练能力。</small></div>
         </section>
         <section class="panel mw-inspector" aria-labelledby="mw-observation-title"><div class="panel-heading"><h2 id="mw-observation-title">真实计算观察</h2></div><div class="mw-inspector-content">
@@ -60,7 +61,7 @@
           <div class="mw-tensor-info" v-if="tensor">尺寸 {{tensor.shape.join(' × ')}}<span>{{tensor.scope}}</span><span>{{tensorRange}}</span></div>
           <canvas ref="tensor" class="mw-tensor-canvas" role="img" :aria-label="tensor?tensor.label+'的真实数值热力图':'当前没有观察张量'"></canvas>
           <div class="mw-color-legend"><span>负值／低值</span><span>正值／高值</span></div>
-          <label class="mw-field" v-if="graph.nodes.length">结构节点<select aria-label="选择结构节点" v-model="nodeId" @change="drawNetwork"><option v-for="n in graph.nodes" :key="n.id" :value="n.id">{{n.label}}</option></select></label><div class="mw-node-value" v-if="selectedNode">{{selectedNode.label}}：{{number(selectedNode.value)}}</div>
+          <label class="mw-field" v-if="graph.nodes.length">结构节点<select aria-label="选择结构节点" v-model="nodeId" @change="drawNetwork"><option v-for="n in graph.nodes" :key="n.id" :value="n.id">{{n.label}}</option></select></label><div class="mw-node-value" v-if="selectedNode">{{selectedNode.label}}：{{number(selectedNode.value)}}<span v-if="graphVisual.changeReady">本次 Δ：{{number(selectedVisualNode&&selectedVisualNode.delta)}}</span></div>
         </div></section>
         <section class="panel mw-solution" v-if="observation.curves&&observation.curves.length"><div class="panel-heading"><h2>预测解与解析参考</h2><span class="subtle">当前训练坐标的核验；非三维流场</span></div><canvas ref="solution" class="mw-solution-canvas" role="img" aria-label="PINN 当前参数的速度剖面与解析参考"></canvas><div class="mw-loss-legend"><span v-for="curve in observation.curves" :key="curve.label">{{curve.label}}</span><small>横轴：无量纲坐标 z；纵轴：无量纲速度 u</small></div><p class="mw-help mw-optimizer" v-if="observation.notes">{{observation.notes.join(' ')}}</p></section>
       </div>
@@ -74,7 +75,7 @@
         </div></section>
       </div>
     </section>`,
-    data() { return {models:[],activeId:'',experimentId:'',manifest:{},draft:{},appliedConfig:{},info:{},train:{},validation:{},observation:{},history:[],sampleIndex:0,tensorIndex:0,nodeId:'',dimension:'2d',yaw:.55,pitch:-.22,running:false,computing:false,busy:false,frozen:false,testMetrics:null,exposure:0,confirmFinal:false,error:'',message:''}; },
+    data() { return {models:[],activeId:'',experimentId:'',manifest:{},draft:{},appliedConfig:{},info:{},train:{},validation:{},observation:{},history:[],sampleIndex:0,tensorIndex:0,nodeId:'',dimension:'2d',graphMode:'change',yaw:.55,pitch:-.22,running:false,computing:false,busy:false,frozen:false,testMetrics:null,exposure:0,confirmFinal:false,error:'',message:''}; },
     computed: {
       dirty() { return JSON.stringify(this.draft)!==JSON.stringify(this.appliedConfig); },
       taskLabel() {return {classification:'二分类',regression:'回归'}[this.manifest.task]||this.manifest.task;},
@@ -85,10 +86,12 @@
       tensor() { return this.tensors[this.tensorIndex] || null; },
       tensorRange() {const values=this.tensor?.values?.flat(Infinity)||[];return values.length?'范围 '+this.number(Math.min(...values))+' 至 '+this.number(Math.max(...values))+'；颜色按当前张量绝对最大值缩放。':'';},
       graph() { return this.observation.graph || {nodes:[],edges:[]}; },
+      graphVisual() {return YUNModelGraph.build(this.graph,this._graphBefore,this.graphMode);},
+      selectedVisualNode() {return this.graphVisual.nodes.find(n=>n.id===this.nodeId);},
       selectedNode() { return this.graph.nodes.find(n => n.id===this.nodeId); },
       sampleOptions() { return Array.from({length:Math.min(24,this.info.splitInfo?.train || 0)},(_,i)=>i); }
     },
-    created() { this._session = null; this._token = 0; this._pending = null; this._exposures = {}; },
+    created() { this._session = null; this._token = 0; this._pending = null; this._exposures = {}; this._graphBefore=null;this._graphComparison=null;this._graphPositions=new Map(); },
     async mounted() {
       this.models = YUNModelRegistry.list();
       this._resize = () => this.drawAll();
@@ -104,7 +107,7 @@
       number(value) { if (Array.isArray(value)) return value.map(this.number).join(', '); return Number.isFinite(value)?(Math.abs(value)>0&&Math.abs(value)<.001?value.toExponential(2):value.toFixed(4)):'—'; },
       exposureKey(manifest=this.manifest,config=this.appliedConfig) { return (manifest.datasetKey || manifest.id)+':'+JSON.stringify((manifest.dataKeyFields||[]).map(key=>[key,config[key]])); },
       pause() { this.running=false; this._token++; clearTimeout(this._timer); },
-      envelope() { return {format:'yuneuro-workbench',version:1,experimentId:this.experimentId,modelId:this.activeId,pluginVersion:this.manifest.version,config:copy(this.appliedConfig),checkpoint:this._session.checkpoint(),history:copy(this.history),view:{dimension:this.dimension,sampleIndex:this.sampleIndex,tensorIndex:this.tensorIndex,nodeId:this.nodeId,yaw:this.yaw,pitch:this.pitch},testExposure:this.exposure}; },
+      envelope() { return {format:'yuneuro-workbench',version:1,experimentId:this.experimentId,modelId:this.activeId,pluginVersion:this.manifest.version,config:copy(this.appliedConfig),checkpoint:this._session.checkpoint(),history:copy(this.history),view:{dimension:this.dimension,graphMode:this.graphMode,sampleIndex:this.sampleIndex,tensorIndex:this.tensorIndex,nodeId:this.nodeId,yaw:this.yaw,pitch:this.pitch},testExposure:this.exposure}; },
       async saveCurrent() { if (this._session) await storage('put',this.activeId,this.envelope()); },
       async switchModel(id) {
         if (this.busy || id===this.activeId) return;
@@ -135,6 +138,7 @@
         this.appliedConfig=copy(candidate.describe().config); this.draft=copy(this.appliedConfig);
         const view=saved?.view || {};
         this.dimension=['2d','3d'].includes(view.dimension)?view.dimension:'2d';
+        this.graphMode=['response','change'].includes(view.graphMode)?view.graphMode:'change';this._graphBefore=null;this._graphComparison=null;
         this.sampleIndex=Number.isInteger(view.sampleIndex)&&view.sampleIndex>=0&&view.sampleIndex<Math.min(24,candidate.describe().splitInfo.train)?view.sampleIndex:0;
         this.tensorIndex=Number.isInteger(view.tensorIndex)&&view.tensorIndex>=0?view.tensorIndex:0;
         this.nodeId=typeof view.nodeId==='string'?view.nodeId:'';
@@ -145,10 +149,11 @@
       },
       refresh() {
         this.info=this._session.describe(); this.train=this._session.metrics(); this.validation=this._session.metrics('validation');
+        if(this._graphComparison&&(this._graphComparison.step!==this.train.step||this._graphComparison.sampleIndex!==this.sampleIndex||this._graphComparison.experimentId!==this.experimentId)){this._graphBefore=null;this._graphComparison=null;}
         const checkpoint=this._session.checkpoint(); this.frozen=!!checkpoint.finalized; this.testMetrics=checkpoint.testMetrics;
         this.observation=this._session.observe(this.sampleIndex);
         if (this.tensorIndex>=this.tensors.length)this.tensorIndex=0;
-        if(!this.graph.nodes.some(n=>n.id===this.nodeId))this.nodeId=this.graph.nodes[0]?.id || '';
+        if(!this.graph.nodes.some(n=>n.id===this.nodeId))this.nodeId=this.graph.nodes.find(n=>n.layer>0)?.id || this.graph.nodes[0]?.id || '';
         if (!this.history.length || this.history[this.history.length-1].step!==this.train.step) this.history.push({step:this.train.step,train:this.train.loss,validation:this.validation.loss});
         if(this.history.length>800)this.history=this.history.filter((_,i,array)=>i===0||i%2===0||i===array.length-1);
         this.$nextTick(this.drawAll);
@@ -168,7 +173,8 @@
       async singleStep() {
         if(this.computing||this.busy||this.frozen||!this.canTrain||this.train.step>=10000)return;
         this.computing=true; const session=this._session;
-        this._pending=(async()=>{ await session.trainStep(); if(this._session===session)this.refresh(); })();
+        const observedIndex=this.sampleIndex,experimentId=this.experimentId;
+        this._pending=(async()=>{const before=copy(session.observe(observedIndex).graph||{nodes:[],edges:[]});await session.trainStep(); if(this._session===session){this._graphBefore=this.sampleIndex===observedIndex?before:null;this._graphComparison=this._graphBefore?{sampleIndex:observedIndex,experimentId,step:session.metrics().step}:null;this.refresh();} })();
         try {await this._pending;} catch(e){this.pause();this.error=e.message;} finally{this.computing=false;this._pending=null;}
       },
       start() {
@@ -205,19 +211,20 @@
           await storage('put','__exposures__',this._exposures);this.refresh();await storage('put','__frozen__:'+this.experimentId,this.envelope());await this.saveCurrent();this.message='已冻结并缓存终评结果；后续恢复直接读取缓存。';
         }catch(e){this.error=e.message;}finally{this.busy=false;}
       },
-      selectSample(value){this.sampleIndex=Number(value);this.observation=this._session.observe(this.sampleIndex);this.$nextTick(this.drawAll);},
+      selectSample(value){this.sampleIndex=Number(value);this._graphBefore=null;this._graphComparison=null;this.observation=this._session.observe(this.sampleIndex);this.$nextTick(this.drawAll);},
       selectTensor(value){this.tensorIndex=Number(value);this.$nextTick(this.drawTensor);},
       setDimension(value){this.dimension=value;this.$nextTick(this.drawNetwork);},
       orbit(dx,dy){this.yaw+=dx;this.pitch=Math.max(-1.2,Math.min(1.2,this.pitch+dy));this.drawNetwork();},
       resetCamera(){this.yaw=.55;this.pitch=-.22;this.drawNetwork();},
-      dragStart(event){if(this.dimension!=='3d')return;this._drag={x:event.clientX,y:event.clientY};event.target.setPointerCapture(event.pointerId);},
-      dragMove(event){if(!this._drag)return;this.orbit((event.clientX-this._drag.x)*.008,(event.clientY-this._drag.y)*.008);this._drag={x:event.clientX,y:event.clientY};},
-      dragEnd(){this._drag=null;},
+      dragStart(event){this._drag={x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,moved:false};if(this.dimension==='3d')event.target.setPointerCapture(event.pointerId);},
+      dragMove(event){if(!this._drag)return;const drag=this._drag;drag.moved=drag.moved||Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>6;if(this.dimension==='3d'&&drag.moved)this.orbit((event.clientX-drag.x)*.008,(event.clientY-drag.y)*.008);drag.x=event.clientX;drag.y=event.clientY;},
+      dragEnd(event){if(this._drag&&!this._drag.moved&&event.type!=='pointercancel')this.selectGraphNode(event);this._drag=null;},
+      selectGraphNode(event){const rect=this.$refs.network.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;let nearest=null,distance=22;for(const p of this._graphPositions.values()){const d=Math.hypot(p.x-x,p.y-y);if(d<distance){nearest=p;distance=d;}}if(nearest){this.nodeId=nearest.node.id;this.drawNetwork();}},
       canvas(ref,height) {const canvas=this.$refs[ref];if(!canvas||!canvas.clientWidth)return null;const width=canvas.clientWidth;const ratio=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.clearRect(0,0,width,height);return {ctx,width,height};},
       drawAll(){this.drawNetwork();this.drawTensor();this.drawLoss();this.drawSolution();},
       drawNetwork() {
         const surface=this.canvas('network',330);if(!surface)return;
-        const {ctx,width,height}=surface, nodes=this.graph.nodes, layerIds=[...new Set(nodes.map(n=>n.layer))].sort((a,b)=>a-b);
+        const {ctx,width,height}=surface, nodes=this.graphVisual.nodes, layerIds=[...new Set(nodes.map(n=>n.layer))].sort((a,b)=>a-b);
         const positions=new Map();const span=Math.min(width*.78,550);
         layerIds.forEach((layer,l)=>{
           const group=nodes.filter(n=>n.layer===layer);
@@ -230,9 +237,11 @@
             positions.set(n.id,{x:width/2+px,y:height/2+py,depth,node:n});
           });
         });
-        const maxWeight=Math.max(.001,...this.graph.edges.map(e=>Math.abs(e.weight||0)));
-        for(const edge of this.graph.edges){const a=positions.get(edge.source),b=positions.get(edge.target);if(!a||!b)continue;const selected=edge.source===this.nodeId||edge.target===this.nodeId;ctx.strokeStyle=Number.isFinite(edge.weight)?(edge.weight>=0?'rgba(105,87,217,'+(selected?.72:.25)+')':'rgba(32,139,137,'+(selected?.72:.25)+')'):'#ccd3df';ctx.lineWidth=selected?1+Math.min(1.5,Math.abs(edge.weight||0)/maxWeight):.7;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
-        [...positions.values()].sort((a,b)=>b.depth-a.depth).forEach(p=>{const chosen=p.node.id===this.nodeId;ctx.beginPath();ctx.arc(p.x,p.y,chosen?10:7,0,Math.PI*2);ctx.fillStyle=chosen?'#6957d9':Number(p.node.value)>=0?'#ded7fa':'#cce8e5';ctx.fill();ctx.strokeStyle=chosen?'#4e3eb4':'#a79acb';ctx.lineWidth=chosen?2:1;ctx.stroke();});
+        this._graphPositions=positions;
+        for(const edge of this.graphVisual.edges){const a=positions.get(edge.source),b=positions.get(edge.target);if(!a||!b)continue;ctx.strokeStyle=edge.color;ctx.lineWidth=edge.width;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+        [...positions.values()].sort((a,b)=>b.depth-a.depth).forEach(p=>{const chosen=p.node.id===this.nodeId;ctx.beginPath();ctx.arc(p.x,p.y,p.node.radius,0,Math.PI*2);ctx.fillStyle=p.node.fill;ctx.fill();ctx.strokeStyle='#a39ac1';ctx.lineWidth=.8;ctx.stroke();if(chosen){ctx.beginPath();ctx.arc(p.x,p.y,p.node.radius+4,0,Math.PI*2);ctx.strokeStyle='#4e3eb4';ctx.lineWidth=2;ctx.stroke();}});
+        const selected=positions.get(this.nodeId);
+        if(selected){const text=(this.graphVisual.mode==='change'?'Δ ':'')+this.number(selected.node.displayValue);ctx.font='12px "Microsoft YaHei",sans-serif';const boxWidth=ctx.measureText(text).width+12,x=Math.max(4,Math.min(width-boxWidth-4,selected.x-boxWidth/2)),y=Math.min(height-25,selected.y+selected.node.radius+10);ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(x,y,boxWidth,21);ctx.fillStyle='#26334a';ctx.textAlign='center';ctx.fillText(text,x+boxWidth/2,y+15);}
         ctx.font='12px "Microsoft YaHei",sans-serif';ctx.fillStyle='#627089';ctx.textAlign='center';
         layerIds.forEach((layer,l)=>{const x=layerIds.length===1?width/2:width/2+(l/(layerIds.length-1)-.5)*span;if(this.dimension==='2d')ctx.fillText(l===0?'输入':l===layerIds.length-1?'输出':'层 '+l,x,26);});
         if(this.dimension==='3d'){ctx.textAlign='left';ctx.fillText('三维结构布局 · 拖动旋转',14,24);}

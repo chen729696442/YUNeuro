@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {build}=require('./model-graph.js');
+const graph={nodes:[{id:'a',layer:0,value:.2},{id:'b',layer:1,value:-.5}],edges:[{source:'a',target:'b',kind:'parameter',weight:.4},{source:'a',target:'b',kind:'structure',weight:1}]};
+const saved=JSON.stringify(graph),first=build(graph,null,'response');
+const changed=JSON.parse(saved);changed.nodes[1].value=-.8;changed.edges[0].weight=.8;
+const response=build(changed,null,'response');
+assert.notEqual(response.nodes[1].fill,first.nodes[1].fill);
+assert.ok(response.nodes[1].radius>first.nodes[1].radius);
+assert.ok(response.edges[0].width>first.edges[0].width,'所有权重同比增加时，固定响应尺度仍能显示变化');
+assert.equal(first.edges[1].value,null,'固定结构线不以其兼容字段 weight:1 冒充可学习权重');
+const delta=build(changed,graph,'change');
+assert.equal(delta.changeReady,true);assert.equal(delta.nodes[0].delta,0);assert.ok(Math.abs(delta.nodes[1].delta+.3)<1e-12);assert.equal(delta.edges[0].delta,.4);assert.equal(delta.edges[1].delta,null);
+assert.equal(delta.nodes[0].radius,6);assert.ok(delta.nodes[1].radius>delta.nodes[0].radius);
+const stable=build(graph,graph,'change');assert.ok(stable.nodes.every(n=>n.delta===0&&n.radius===6));
+const missing=build(changed,null,'change');assert.equal(missing.changeReady,false);assert.equal(missing.mode,'response');assert.ok(missing.nodes.every(n=>n.delta===null));
+assert.equal(JSON.stringify(graph),saved,'绘图计算不能改变模型观察数据');
+console.log('动态图数值映射检查通过：固定尺度、真实差值、零变化、结构边与只读性。');

@@ -72,9 +72,9 @@
         for (var channel = 0; channel < config.channels; channel += 1) {
           nodes.push({id:'conv' + channel,label:'卷积通道 ' + (channel + 1),layer:1,value:Core.mean(result.features[channel]).data});
           nodes.push({id:'pool' + channel,label:'池化 ' + (channel + 1),layer:2,value:Core.mean(result.pooled.slice(channel * 9,channel * 9 + 9)).data});
-          edges.push({source:'image',target:'conv' + channel,weight:Core.mean(kernels[channel]).data});
-          edges.push({source:'conv' + channel,target:'pool' + channel,weight:1});
-          edges.push({source:'pool' + channel,target:'output',weight:Core.mean(outputWeights.slice(channel * 9,channel * 9 + 9)).data});
+          edges.push({source:'image',target:'conv' + channel,weight:Core.mean(kernels[channel]).data,kind:'aggregate',label:'卷积核参数均值'});
+          edges.push({source:'conv' + channel,target:'pool' + channel,weight:1,kind:'structure',label:'2×2 平均池化（固定运算）'});
+          edges.push({source:'pool' + channel,target:'output',weight:Core.mean(outputWeights.slice(channel * 9,channel * 9 + 9)).data,kind:'aggregate',label:'读出参数均值'});
         }
         nodes.push({id:'output',label:'竖线概率',layer:3,value:result.probability.data});
         var tensors = [{label:'输入图像',shape:[8,8],axes:['行','列'],values:sample.x.slice(),scope:'选定训练样本，像素 0–1'}];
@@ -83,7 +83,7 @@
           tensors.push({label:'特征图 ' + (index + 1),shape:[6,6],axes:['行','列'],values:result.features[index].map(function (value) { return value.data; }),scope:'选定样本，Tanh 后'});
           tensors.push({label:'池化结果 ' + (index + 1),shape:[3,3],axes:['行','列'],values:result.pooled.slice(index * 9,index * 9 + 9).map(function (value) { return value.data; }),scope:'2×2 平均池化后'});
         }
-        return {graph:{nodes:nodes,edges:edges},tensors:tensors,summary:'每个通道共享一个 3×3 核；连线数值为对应参数的均值，并非展开后的全部连接。'};
+        return {graph:{nodes:nodes,edges:edges,edgeValueLabel:'卷积核／读出参数均值；池化边为结构关系'},tensors:tensors,summary:'每个通道共享一个 3×3 核；连线数值为对应参数的均值，并非展开后的全部连接。'};
       }
     });
     // 数值核验入口只用于开发检查，界面观察使用 observe，不暴露假造的梯度。
