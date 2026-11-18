@@ -41,7 +41,7 @@
         <section class="panel mw-config" aria-labelledby="mw-config-title"><div class="panel-heading"><h2 id="mw-config-title">实验配置</h2><span class="subtle">{{taskLabel}}</span></div>
           <div class="mw-config-content"><p class="mw-data-name">{{manifest.datasetLabel}}</p><p class="mw-input-spec">{{manifest.inputDescription}}</p>
             <label v-for="field in manifest.configSchema" :key="field.key" class="mw-field">{{field.label}}<select v-if="field.type!=='number'" :aria-label="field.label" v-model="draft[field.key]" :disabled="busy||running"><option v-for="option in field.options" :key="String(option.value)" :value="option.value">{{option.label}}</option></select><input v-else type="number" :aria-label="field.label" v-model.number="draft[field.key]" :min="field.min" :max="field.max" :step="field.step||'any'" :disabled="busy||running"></label>
-            <button class="button full-width" type="button" :disabled="busy||running" @click="resetSession">应用配置并新建实验</button>
+            <button class="button full-width" type="button" :disabled="busy||running||computing" @click="resetSession">应用配置并新建实验</button>
             <p class="mw-help">{{dirty?'配置尚未应用，当前观察仍来自原实验。':'修改配置后新建实验；不会把旧权重解释为新结构。'}}</p>
             <div class="mw-splits"><div><span>训练集</span><b>{{info.splitInfo&&info.splitInfo.train}}</b></div><div><span>验证集</span><b>{{info.splitInfo&&info.splitInfo.validation}}</b></div><div><span>测试集</span><b>{{info.splitInfo&&info.splitInfo.test}}</b></div></div>
             <p class="mw-help">测试集仅在冻结后终评；PINN 数量指内部坐标，已知壁面另列。</p>
@@ -55,7 +55,7 @@
           <div class="mw-training"><button type="button" class="button primary" :disabled="busy||frozen||computing||!canTrain" @click="running?pause():start()">{{running?'暂停训练':'开始训练'}}</button><button type="button" class="button" :disabled="busy||running||frozen||computing||!canStep" @click="singleStep">单次更新</button><span>更新 <b>{{train.step || 0}}</b> / 10,000</span><small v-if="!canTrain">此插件未开放训练能力。</small></div>
         </section>
         <section class="panel mw-inspector" aria-labelledby="mw-observation-title"><div class="panel-heading"><h2 id="mw-observation-title">真实计算观察</h2></div><div class="mw-inspector-content">
-          <label class="mw-field">训练样本<select aria-label="观察训练样本" :value="sampleIndex" @change="selectSample($event.target.value)" :disabled="busy"><option v-for="n in sampleOptions" :key="n" :value="n">样本 #{{n+1}}</option></select></label>
+          <div class="mw-sample-picker"><label class="mw-field">训练样本<select ref="sampleSelect" aria-label="观察训练样本" :value="sampleIndex" @change="selectSample($event.target.value)" :disabled="busy"><option v-for="n in sampleOptions" :key="n" :value="n">样本 #{{n+1}}</option></select></label><div class="mw-sample-navigation" role="group" aria-label="训练样本切换"><button class="button quiet" type="button" :disabled="busy||sampleIndex<=0" @click="selectSample(sampleIndex-1)">上一个样本</button><button class="button quiet" type="button" :disabled="busy||sampleIndex>=sampleCount-1" @click="selectSample(sampleIndex+1)">下一个样本</button></div><p class="mw-help mw-sample-status" aria-live="polite">正在观察样本 #{{sampleIndex+1}} / {{sampleCount}}；切换样本不改变训练参数。</p></div>
           <div class="mw-sample-values" v-if="observation.sample"><div><span>预测</span><b>{{number(observation.sample.prediction)}}</b></div><div><span>目标／参考</span><b>{{number(observation.sample.target)}}</b></div></div>
           <label class="mw-field">观察内容<select aria-label="选择观察张量" :value="tensorIndex" @change="selectTensor($event.target.value)"><option v-for="(t,i) in tensors" :key="i" :value="i">{{t.label}}</option></select></label>
           <div class="mw-tensor-info" v-if="tensor">尺寸 {{tensor.shape.join(' × ')}}<span>{{tensor.scope}}</span><span>{{tensorRange}}</span></div>
@@ -89,7 +89,8 @@
       graphVisual() {return YUNModelGraph.build(this.graph,this._graphBefore,this.graphMode);},
       selectedVisualNode() {return this.graphVisual.nodes.find(n=>n.id===this.nodeId);},
       selectedNode() { return this.graph.nodes.find(n => n.id===this.nodeId); },
-      sampleOptions() { return Array.from({length:Math.min(24,this.info.splitInfo?.train || 0)},(_,i)=>i); }
+      sampleCount() {const count=this.info.splitInfo?.train;return Number.isInteger(count)&&count>0?count:0;},
+      sampleOptions() { return Array.from({length:this.sampleCount},(_,i)=>i); }
     },
     created() { this._session = null; this._token = 0; this._pending = null; this._exposures = {}; this._graphBefore=null;this._graphComparison=null;this._graphPositions=new Map(); },
     async mounted() {
@@ -107,7 +108,8 @@
       number(value) { if (Array.isArray(value)) return value.map(this.number).join(', '); return Number.isFinite(value)?(Math.abs(value)>0&&Math.abs(value)<.001?value.toExponential(2):value.toFixed(4)):'—'; },
       exposureKey(manifest=this.manifest,config=this.appliedConfig) { return (manifest.datasetKey || manifest.id)+':'+JSON.stringify((manifest.dataKeyFields||[]).map(key=>[key,config[key]])); },
       pause() { this.running=false; this._token++; clearTimeout(this._timer); },
-      envelope() { return {format:'yuneuro-workbench',version:1,experimentId:this.experimentId,modelId:this.activeId,pluginVersion:this.manifest.version,config:copy(this.appliedConfig),checkpoint:this._session.checkpoint(),history:copy(this.history),view:{dimension:this.dimension,graphMode:this.graphMode,sampleIndex:this.sampleIndex,tensorIndex:this.tensorIndex,nodeId:this.nodeId,yaw:this.yaw,pitch:this.pitch},testExposure:this.exposure}; },
+      viewState() {return {dimension:this.dimension,graphMode:this.graphMode,sampleIndex:this.sampleIndex,tensorIndex:this.tensorIndex,nodeId:this.nodeId,yaw:this.yaw,pitch:this.pitch};},
+      envelope() { return {format:'yuneuro-workbench',version:1,experimentId:this.experimentId,modelId:this.activeId,pluginVersion:this.manifest.version,config:copy(this.appliedConfig),checkpoint:this._session.checkpoint(),history:copy(this.history),view:this.viewState(),testExposure:this.exposure}; },
       async saveCurrent() { if (this._session) await storage('put',this.activeId,this.envelope()); },
       async switchModel(id) {
         if (this.busy || id===this.activeId) return;
@@ -130,16 +132,16 @@
         if (JSON.stringify(candidate.describe().config)!==JSON.stringify(saved.config)) throw new Error('存档配置与模型检查点不一致。');
         validHistory(saved.history,candidate.metrics().step);
       },
-      activate(loaded,candidate,saved) {
+      activate(loaded,candidate,saved,retainedView) {
         // 先核验观察能力再替换当前会话；损坏插件不能留下半切换状态。
         candidate.describe();candidate.metrics();candidate.metrics('validation');candidate.observe(0);
         const previous = this._session;
         this._session=candidate; this.activeId=loaded.descriptor.id; this.manifest=loaded.descriptor;this.experimentId=saved?.experimentId || crypto.randomUUID();
         this.appliedConfig=copy(candidate.describe().config); this.draft=copy(this.appliedConfig);
-        const view=saved?.view || {};
+        const view=retainedView || saved?.view || {};
         this.dimension=['2d','3d'].includes(view.dimension)?view.dimension:'2d';
         this.graphMode=['response','change'].includes(view.graphMode)?view.graphMode:'change';this._graphBefore=null;this._graphComparison=null;
-        this.sampleIndex=Number.isInteger(view.sampleIndex)&&view.sampleIndex>=0&&view.sampleIndex<Math.min(24,candidate.describe().splitInfo.train)?view.sampleIndex:0;
+        this.sampleIndex=Number.isInteger(view.sampleIndex)&&view.sampleIndex>=0&&view.sampleIndex<candidate.describe().splitInfo.train?view.sampleIndex:0;
         this.tensorIndex=Number.isInteger(view.tensorIndex)&&view.tensorIndex>=0?view.tensorIndex:0;
         this.nodeId=typeof view.nodeId==='string'?view.nodeId:'';
         this.yaw=Number.isFinite(view.yaw)?view.yaw:.55; this.pitch=Number.isFinite(view.pitch)?Math.max(-1.2,Math.min(1.2,view.pitch)):-.22;
@@ -159,14 +161,18 @@
         this.$nextTick(this.drawAll);
       },
       async resetSession() {
-        if (this.busy||this.running)return;
+        if (this.busy||this.running||this.computing)return;
         this.pause();this.busy=true;this.error='';
         try {
+          const retainedView=this.viewState(),previousDataKey=this.exposureKey();
           await this.saveCurrent();
           const loaded=await YUNModelRegistry.load(this.activeId);
           const candidate=loaded.plugin.create(copy(this.draft));
-          this.activate(loaded,candidate,null);
-          this.message='已新建实验；先前终评接触记录继续保留。旧参数不会用于新结构。';
+          // 新建实验重置训练状态，但保留仍有效的观察位置；编号不等同于样本身份。
+          this.activate(loaded,candidate,null,retainedView);
+          const selectionMessage=this.sampleIndex===retainedView.sampleIndex?'已保留观察样本 #'+(this.sampleIndex+1)+'。':'原样本编号超出新训练集范围，已切换到样本 #1。';
+          const dataMessage=this.exposureKey()!==previousDataKey?'数据配置已改变，同一编号可能对应不同数据。':'';
+          this.message='已新建实验；'+selectionMessage+dataMessage+'先前终评接触记录继续保留。旧参数不会用于新结构。';
           await this.saveCurrent();
         } catch(e) {this.error=e.message;} finally{this.busy=false;}
       },
@@ -211,7 +217,17 @@
           await storage('put','__exposures__',this._exposures);this.refresh();await storage('put','__frozen__:'+this.experimentId,this.envelope());await this.saveCurrent();this.message='已冻结并缓存终评结果；后续恢复直接读取缓存。';
         }catch(e){this.error=e.message;}finally{this.busy=false;}
       },
-      selectSample(value){this.sampleIndex=Number(value);this._graphBefore=null;this._graphComparison=null;this.observation=this._session.observe(this.sampleIndex);this.$nextTick(this.drawAll);},
+      selectSample(value){
+        if(this.busy||!this._session)return;
+        const index=typeof value==='number'?value:typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value)?Number(value):NaN;
+        try{
+          if(!Number.isInteger(index)||index<0||index>=this.sampleCount)throw new Error('请选择当前训练集中的有效样本编号。');
+          // 先读取成功再替换选择，避免无效索引留下半更新的界面。
+          const observation=this._session.observe(index);
+          this.sampleIndex=index;this.observation=observation;this._graphBefore=null;this._graphComparison=null;this.error='';
+          this.$nextTick(this.drawAll);
+        }catch(e){this.error=e.message;this.$nextTick(()=>{if(this.$refs.sampleSelect)this.$refs.sampleSelect.value=String(this.sampleIndex);});}
+      },
       selectTensor(value){this.tensorIndex=Number(value);this.$nextTick(this.drawTensor);},
       setDimension(value){this.dimension=value;this.$nextTick(this.drawNetwork);},
       orbit(dx,dy){this.yaw+=dx;this.pitch=Math.max(-1.2,Math.min(1.2,this.pitch+dy));this.drawNetwork();},

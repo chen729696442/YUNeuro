@@ -24,6 +24,8 @@ An open-source neural-network visualization lab for public self-directed learnin
 
 The graph now encodes response magnitude continuously and offers a same-sample update difference view. Node color/size and numeric edge widths follow real values; switching samples clears the comparison baseline. Topology normally stays fixed during training. Run `npm run test:models:graph` for the dedicated browser checks.
 
+The observation panel lists every training sample and provides previous/next controls. Applying a new configuration to the same model keeps the selected index when valid, while rebuilding the training state. An out-of-range index returns to sample #1 with a notice. A changed dataset configuration may assign different data to the same index. Sample selection is saved in checkpoint and JSON views. Run `npm run test:models:samples` for regression checks.
+
 **Technology:** Vue 2 and browser-side JavaScript training, with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account. Signed-in users can save and restore workbench and comparison experiments and create read-only shares. The server handles storage and access control; it does not train networks.
 
 The rename retains the `jianwei-experiment` / `jianwei-comparison` JSON formats, browser storage keys, database names and internal identifiers for compatibility with existing experiments, font settings and cloud archives. No data migration is required for this rename.
