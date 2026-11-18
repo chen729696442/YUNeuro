@@ -70,8 +70,8 @@
       observe:function (sample) {
         var result = forward(sample.x), nodes = [{id:'image',label:'输入 8×8',layer:0,value:Core.mean(sample.x).data}], edges = [];
         for (var channel = 0; channel < config.channels; channel += 1) {
-          nodes.push({id:'conv' + channel,label:'卷积通道 ' + (channel + 1),layer:1,value:Core.mean(result.features[channel]).data});
-          nodes.push({id:'pool' + channel,label:'池化 ' + (channel + 1),layer:2,value:Core.mean(result.pooled.slice(channel * 9,channel * 9 + 9)).data});
+          nodes.push({id:'conv' + channel,label:'卷积通道 ' + (channel + 1) + ' 均值',layer:1,value:Core.mean(result.features[channel]).data});
+          nodes.push({id:'pool' + channel,label:'池化 ' + (channel + 1) + ' 均值',layer:2,value:Core.mean(result.pooled.slice(channel * 9,channel * 9 + 9)).data});
           edges.push({source:'image',target:'conv' + channel,weight:Core.mean(kernels[channel]).data,kind:'aggregate',label:'卷积核参数均值'});
           edges.push({source:'conv' + channel,target:'pool' + channel,weight:1,kind:'structure',label:'2×2 平均池化（固定运算）'});
           edges.push({source:'pool' + channel,target:'output',weight:Core.mean(outputWeights.slice(channel * 9,channel * 9 + 9)).data,kind:'aggregate',label:'读出参数均值'});
@@ -81,9 +81,9 @@
         for (var index = 0; index < config.channels; index += 1) {
           tensors.push({label:'卷积核 ' + (index + 1),shape:[3,3],axes:['核行','核列'],values:kernels[index].map(function (value) { return value.data; }),scope:'当前参数'});
           tensors.push({label:'特征图 ' + (index + 1),shape:[6,6],axes:['行','列'],values:result.features[index].map(function (value) { return value.data; }),scope:'选定样本，Tanh 后'});
-          tensors.push({label:'池化结果 ' + (index + 1),shape:[3,3],axes:['行','列'],values:result.pooled.slice(index * 9,index * 9 + 9).map(function (value) { return value.data; }),scope:'2×2 平均池化后'});
+          tensors.push({label:'池化结果 ' + (index + 1),shape:[3,3],axes:['行','列'],values:result.pooled.slice(index * 9,index * 9 + 9).map(function (value) { return value.data; }),scope:'6×6 特征图经 2×2 平均池化，步长 2，得到 3×3'});
         }
-        return {graph:{nodes:nodes,edges:edges,edgeValueLabel:'卷积核／读出参数均值；池化边为结构关系'},tensors:tensors,summary:'每个通道共享一个 3×3 核；连线数值为对应参数的均值，并非展开后的全部连接。'};
+        return {graph:{nodes:nodes,edges:edges,edgeValueLabel:'卷积核／读出参数均值；池化边为结构关系'},tensors:tensors,summary:'通道节点显示均值；当前平均池化完整、无重叠覆盖特征图，池化前后整体均值相同，空间尺寸从 6×6 变为 3×3。每个通道共享一个 3×3 核；参数连线仅显示均值。'};
       }
     });
     // 数值核验入口只用于开发检查，界面观察使用 observe，不暴露假造的梯度。

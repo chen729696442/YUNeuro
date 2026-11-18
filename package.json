@@ -21,7 +21,8 @@
     "test:models": "node scripts/check-models.cjs",
     "test:models:ui": "node prototype/verify-model-ui.cjs",
     "test:models:graph": "node prototype/verify-model-graph.cjs",
-    "test:models:samples": "node prototype/verify-model-samples.cjs"
+    "test:models:samples": "node prototype/verify-model-samples.cjs",
+    "test:models:tensors": "node prototype/verify-model-tensors.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

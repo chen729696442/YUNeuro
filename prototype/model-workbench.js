@@ -57,10 +57,11 @@
         <section class="panel mw-inspector" aria-labelledby="mw-observation-title"><div class="panel-heading"><h2 id="mw-observation-title">真实计算观察</h2></div><div class="mw-inspector-content">
           <div class="mw-sample-picker"><label class="mw-field">训练样本<select ref="sampleSelect" aria-label="观察训练样本" :value="sampleIndex" @change="selectSample($event.target.value)" :disabled="busy"><option v-for="n in sampleOptions" :key="n" :value="n">样本 #{{n+1}}</option></select></label><div class="mw-sample-navigation" role="group" aria-label="训练样本切换"><button class="button quiet" type="button" :disabled="busy||sampleIndex<=0" @click="selectSample(sampleIndex-1)">上一个样本</button><button class="button quiet" type="button" :disabled="busy||sampleIndex>=sampleCount-1" @click="selectSample(sampleIndex+1)">下一个样本</button></div><p class="mw-help mw-sample-status" aria-live="polite">正在观察样本 #{{sampleIndex+1}} / {{sampleCount}}；切换样本不改变训练参数。</p></div>
           <div class="mw-sample-values" v-if="observation.sample"><div><span>预测</span><b>{{number(observation.sample.prediction)}}</b></div><div><span>目标／参考</span><b>{{number(observation.sample.target)}}</b></div></div>
-          <label class="mw-field">观察内容<select aria-label="选择观察张量" :value="tensorIndex" @change="selectTensor($event.target.value)"><option v-for="(t,i) in tensors" :key="i" :value="i">{{t.label}}</option></select></label>
+          <div class="mw-tensor-controls"><label class="mw-field">观察内容<select aria-label="选择观察张量" :value="tensorIndex" @change="selectTensor($event.target.value)"><option v-for="(t,i) in tensors" :key="i" :value="i">{{t.label}}</option></select></label><label class="mw-field">张量观察方式<select aria-label="张量观察方式" v-model="tensorMode" @change="drawTensor"><option value="response">当前数值</option><option value="change">本次更新变化</option></select></label></div>
           <div class="mw-tensor-info" v-if="tensor">尺寸 {{tensor.shape.join(' × ')}}<span>{{tensor.scope}}</span><span>{{tensorRange}}</span></div>
-          <canvas ref="tensor" class="mw-tensor-canvas" role="img" :aria-label="tensor?tensor.label+'的真实数值热力图':'当前没有观察张量'"></canvas>
-          <div class="mw-color-legend"><span>负值／低值</span><span>正值／高值</span></div>
+          <canvas ref="tensor" class="mw-tensor-canvas" role="img" tabindex="0" :aria-label="tensor?tensor.label+'的真实数值热力图；点击或用方向键选择格子':'当前没有观察张量'" @click="selectTensorCell" @keydown="moveTensorCell"></canvas>
+          <div class="mw-color-legend"><span>{{tensorVisual.mode==='change'?'减少':'负值'}}</span><span>{{tensorVisual.mode==='change'?'增加':'正值'}}</span></div>
+          <div class="mw-tensor-cell-detail" v-if="selectedTensorCell" aria-live="polite"><strong>第 {{Math.floor(tensorCellIndex/tensorVisual.columns)+1}} 行，第 {{tensorCellIndex%tensorVisual.columns+1}} 列</strong><span>当前值：<b data-testid="tensor-cell-current">{{tensorNumber(selectedTensorCell.value)}}</b></span><template v-if="tensorVisual.changeReady"><span>上次更新前：<b data-testid="tensor-cell-before">{{tensorNumber(selectedTensorCell.previousValue)}}</b></span><span>本次 Δ：<b data-testid="tensor-cell-delta">{{tensorNumber(selectedTensorCell.delta)}}</b></span><small>同一样本、同一格子的参数更新前后对照；固定输入的 Δ 为零。</small></template><small v-else>尚无同一样本的更新对照，当前显示数值。点击“单次更新”建立对照。</small><small>点击格子或使用方向键查看更多有效位；高维张量按末轴分列展开。</small></div>
           <label class="mw-field" v-if="graph.nodes.length">结构节点<select aria-label="选择结构节点" v-model="nodeId" @change="drawNetwork"><option v-for="n in graph.nodes" :key="n.id" :value="n.id">{{n.label}}</option></select></label><div class="mw-node-value" v-if="selectedNode">{{selectedNode.label}}：{{number(selectedNode.value)}}<span v-if="graphVisual.changeReady">本次 Δ：{{number(selectedVisualNode&&selectedVisualNode.delta)}}</span></div>
         </div></section>
         <section class="panel mw-solution" v-if="observation.curves&&observation.curves.length"><div class="panel-heading"><h2>预测解与解析参考</h2><span class="subtle">当前训练坐标的核验；非三维流场</span></div><canvas ref="solution" class="mw-solution-canvas" role="img" aria-label="PINN 当前参数的速度剖面与解析参考"></canvas><div class="mw-loss-legend"><span v-for="curve in observation.curves" :key="curve.label">{{curve.label}}</span><small>横轴：无量纲坐标 z；纵轴：无量纲速度 u</small></div><p class="mw-help mw-optimizer" v-if="observation.notes">{{observation.notes.join(' ')}}</p></section>
@@ -75,7 +76,7 @@
         </div></section>
       </div>
     </section>`,
-    data() { return {models:[],activeId:'',experimentId:'',manifest:{},draft:{},appliedConfig:{},info:{},train:{},validation:{},observation:{},history:[],sampleIndex:0,tensorIndex:0,nodeId:'',dimension:'2d',graphMode:'change',yaw:.55,pitch:-.22,running:false,computing:false,busy:false,frozen:false,testMetrics:null,exposure:0,confirmFinal:false,error:'',message:''}; },
+    data() { return {models:[],activeId:'',experimentId:'',manifest:{},draft:{},appliedConfig:{},info:{},train:{},validation:{},observation:{},history:[],sampleIndex:0,tensorIndex:0,tensorMode:'response',tensorCellIndex:0,nodeId:'',dimension:'2d',graphMode:'change',yaw:.55,pitch:-.22,running:false,computing:false,busy:false,frozen:false,testMetrics:null,exposure:0,confirmFinal:false,error:'',message:''}; },
     computed: {
       dirty() { return JSON.stringify(this.draft)!==JSON.stringify(this.appliedConfig); },
       taskLabel() {return {classification:'二分类',regression:'回归'}[this.manifest.task]||this.manifest.task;},
@@ -84,7 +85,9 @@
       canView3d() {const c=this.manifest.capabilities||{};return !!(c.view3d??c.graph3d??c.graph);},
       tensors() { return this.observation.tensors || []; },
       tensor() { return this.tensors[this.tensorIndex] || null; },
-      tensorRange() {const values=this.tensor?.values?.flat(Infinity)||[];return values.length?'范围 '+this.number(Math.min(...values))+' 至 '+this.number(Math.max(...values))+'；颜色按当前张量绝对最大值缩放。':'';},
+      tensorVisual() {return YUNModelGraph.buildTensor(this.tensor,this._tensorBefore?.[this.tensorIndex],this.tensorMode);},
+      selectedTensorCell() {return this.tensorVisual.cells[this.tensorCellIndex] || null;},
+      tensorRange() {const values=this.tensorVisual.values.filter(Number.isFinite);if(!values.length)return '';return '当前值范围 '+this.number(Math.min(...values))+' 至 '+this.number(Math.max(...values))+'；'+(this.tensorVisual.mode==='change'?'颜色按本张量本次最大 |Δ| '+this.number(this.tensorVisual.maxAbsDelta)+' 缩放。':'颜色使用固定单调尺度 |v| / (1 + |v|)，不随每帧最大值改变。');},
       graph() { return this.observation.graph || {nodes:[],edges:[]}; },
       graphVisual() {return YUNModelGraph.build(this.graph,this._graphBefore,this.graphMode);},
       selectedVisualNode() {return this.graphVisual.nodes.find(n=>n.id===this.nodeId);},
@@ -92,7 +95,7 @@
       sampleCount() {const count=this.info.splitInfo?.train;return Number.isInteger(count)&&count>0?count:0;},
       sampleOptions() { return Array.from({length:this.sampleCount},(_,i)=>i); }
     },
-    created() { this._session = null; this._token = 0; this._pending = null; this._exposures = {}; this._graphBefore=null;this._graphComparison=null;this._graphPositions=new Map(); },
+    created() { this._session = null; this._token = 0; this._pending = null; this._exposures = {}; this._graphBefore=null;this._tensorBefore=null;this._graphComparison=null;this._graphPositions=new Map();this._tensorPositions=[]; },
     async mounted() {
       this.models = YUNModelRegistry.list();
       this._resize = () => this.drawAll();
@@ -106,9 +109,12 @@
     beforeDestroy() { this.pause(); this._observer?.disconnect(); window.removeEventListener('resize',this._resize); window.removeEventListener('pagehide',this._pageHide); },
     methods: {
       number(value) { if (Array.isArray(value)) return value.map(this.number).join(', '); return Number.isFinite(value)?(Math.abs(value)>0&&Math.abs(value)<.001?value.toExponential(2):value.toFixed(4)):'—'; },
+      tensorNumber(value) {return Number.isFinite(value)?value===0?'0':Math.abs(value)<.001?value.toExponential(6):Number(value.toPrecision(8)).toString():'—';},
       exposureKey(manifest=this.manifest,config=this.appliedConfig) { return (manifest.datasetKey || manifest.id)+':'+JSON.stringify((manifest.dataKeyFields||[]).map(key=>[key,config[key]])); },
       pause() { this.running=false; this._token++; clearTimeout(this._timer); },
-      viewState() {return {dimension:this.dimension,graphMode:this.graphMode,sampleIndex:this.sampleIndex,tensorIndex:this.tensorIndex,nodeId:this.nodeId,yaw:this.yaw,pitch:this.pitch};},
+      clearComparison() {this._graphBefore=null;this._tensorBefore=null;this._graphComparison=null;},
+      normalizeTensorCell() {const length=this.tensor?.values?.flat(Infinity).length || 0;if(!Number.isInteger(this.tensorCellIndex)||this.tensorCellIndex<0||this.tensorCellIndex>=length)this.tensorCellIndex=0;},
+      viewState() {return {dimension:this.dimension,graphMode:this.graphMode,sampleIndex:this.sampleIndex,tensorIndex:this.tensorIndex,tensorMode:this.tensorMode,tensorCellIndex:this.tensorCellIndex,nodeId:this.nodeId,yaw:this.yaw,pitch:this.pitch};},
       envelope() { return {format:'yuneuro-workbench',version:1,experimentId:this.experimentId,modelId:this.activeId,pluginVersion:this.manifest.version,config:copy(this.appliedConfig),checkpoint:this._session.checkpoint(),history:copy(this.history),view:this.viewState(),testExposure:this.exposure}; },
       async saveCurrent() { if (this._session) await storage('put',this.activeId,this.envelope()); },
       async switchModel(id) {
@@ -140,9 +146,11 @@
         this.appliedConfig=copy(candidate.describe().config); this.draft=copy(this.appliedConfig);
         const view=retainedView || saved?.view || {};
         this.dimension=['2d','3d'].includes(view.dimension)?view.dimension:'2d';
-        this.graphMode=['response','change'].includes(view.graphMode)?view.graphMode:'change';this._graphBefore=null;this._graphComparison=null;
+        this.graphMode=['response','change'].includes(view.graphMode)?view.graphMode:'change';this.clearComparison();
         this.sampleIndex=Number.isInteger(view.sampleIndex)&&view.sampleIndex>=0&&view.sampleIndex<candidate.describe().splitInfo.train?view.sampleIndex:0;
         this.tensorIndex=Number.isInteger(view.tensorIndex)&&view.tensorIndex>=0?view.tensorIndex:0;
+        this.tensorMode=['response','change'].includes(view.tensorMode)?view.tensorMode:'response';
+        this.tensorCellIndex=Number.isInteger(view.tensorCellIndex)&&view.tensorCellIndex>=0?view.tensorCellIndex:0;
         this.nodeId=typeof view.nodeId==='string'?view.nodeId:'';
         this.yaw=Number.isFinite(view.yaw)?view.yaw:.55; this.pitch=Number.isFinite(view.pitch)?Math.max(-1.2,Math.min(1.2,view.pitch)):-.22;
         this.history=saved?copy(saved.history):[]; this.confirmFinal=false;
@@ -151,10 +159,11 @@
       },
       refresh() {
         this.info=this._session.describe(); this.train=this._session.metrics(); this.validation=this._session.metrics('validation');
-        if(this._graphComparison&&(this._graphComparison.step!==this.train.step||this._graphComparison.sampleIndex!==this.sampleIndex||this._graphComparison.experimentId!==this.experimentId)){this._graphBefore=null;this._graphComparison=null;}
+        if(this._graphComparison&&(this._graphComparison.step!==this.train.step||this._graphComparison.sampleIndex!==this.sampleIndex||this._graphComparison.experimentId!==this.experimentId))this.clearComparison();
         const checkpoint=this._session.checkpoint(); this.frozen=!!checkpoint.finalized; this.testMetrics=checkpoint.testMetrics;
         this.observation=this._session.observe(this.sampleIndex);
         if (this.tensorIndex>=this.tensors.length)this.tensorIndex=0;
+        this.normalizeTensorCell();
         if(!this.graph.nodes.some(n=>n.id===this.nodeId))this.nodeId=this.graph.nodes.find(n=>n.layer>0)?.id || this.graph.nodes[0]?.id || '';
         if (!this.history.length || this.history[this.history.length-1].step!==this.train.step) this.history.push({step:this.train.step,train:this.train.loss,validation:this.validation.loss});
         if(this.history.length>800)this.history=this.history.filter((_,i,array)=>i===0||i%2===0||i===array.length-1);
@@ -180,7 +189,7 @@
         if(this.computing||this.busy||this.frozen||!this.canTrain||this.train.step>=10000)return;
         this.computing=true; const session=this._session;
         const observedIndex=this.sampleIndex,experimentId=this.experimentId;
-        this._pending=(async()=>{const before=copy(session.observe(observedIndex).graph||{nodes:[],edges:[]});await session.trainStep(); if(this._session===session){this._graphBefore=this.sampleIndex===observedIndex?before:null;this._graphComparison=this._graphBefore?{sampleIndex:observedIndex,experimentId,step:session.metrics().step}:null;this.refresh();} })();
+        this._pending=(async()=>{const before=session.observe(observedIndex),beforeGraph=copy(before.graph||{nodes:[],edges:[]}),beforeTensors=copy(before.tensors||[]);await session.trainStep(); if(this._session===session){this.clearComparison();if(this.sampleIndex===observedIndex){this._graphBefore=beforeGraph;this._tensorBefore=beforeTensors;this._graphComparison={sampleIndex:observedIndex,experimentId,step:session.metrics().step};}this.refresh();} })();
         try {await this._pending;} catch(e){this.pause();this.error=e.message;} finally{this.computing=false;this._pending=null;}
       },
       start() {
@@ -224,11 +233,13 @@
           if(!Number.isInteger(index)||index<0||index>=this.sampleCount)throw new Error('请选择当前训练集中的有效样本编号。');
           // 先读取成功再替换选择，避免无效索引留下半更新的界面。
           const observation=this._session.observe(index);
-          this.sampleIndex=index;this.observation=observation;this._graphBefore=null;this._graphComparison=null;this.error='';
+          this.sampleIndex=index;this.observation=observation;this.clearComparison();this.normalizeTensorCell();this.error='';
           this.$nextTick(this.drawAll);
         }catch(e){this.error=e.message;this.$nextTick(()=>{if(this.$refs.sampleSelect)this.$refs.sampleSelect.value=String(this.sampleIndex);});}
       },
-      selectTensor(value){this.tensorIndex=Number(value);this.$nextTick(this.drawTensor);},
+      selectTensor(value){this.tensorIndex=Number(value);this.normalizeTensorCell();this.$nextTick(this.drawTensor);},
+      selectTensorCell(event){const rect=this.$refs.tensor.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;const cell=this._tensorPositions.find(cell=>x>=cell.x&&x<=cell.x+cell.width&&y>=cell.y&&y<=cell.y+cell.height);if(cell){this.tensorCellIndex=cell.index;this.drawTensor();}},
+      moveTensorCell(event){const moves={ArrowLeft:-1,ArrowRight:1,ArrowUp:-this.tensorVisual.columns,ArrowDown:this.tensorVisual.columns,Home:-this.tensorCellIndex,End:this.tensorVisual.cells.length-1-this.tensorCellIndex};if(!Object.hasOwn(moves,event.key))return;event.preventDefault();this.tensorCellIndex=Math.max(0,Math.min(this.tensorVisual.cells.length-1,this.tensorCellIndex+moves[event.key]));this.drawTensor();},
       setDimension(value){this.dimension=value;this.$nextTick(this.drawNetwork);},
       orbit(dx,dy){this.yaw+=dx;this.pitch=Math.max(-1.2,Math.min(1.2,this.pitch+dy));this.drawNetwork();},
       resetCamera(){this.yaw=.55;this.pitch=-.22;this.drawNetwork();},
@@ -263,9 +274,20 @@
         if(this.dimension==='3d'){ctx.textAlign='left';ctx.fillText('三维结构布局 · 拖动旋转',14,24);}
       },
       drawTensor() {
-        const surface=this.canvas('tensor',180);if(!surface)return;const {ctx,width,height}=surface,t=this.tensor;if(!t||!t.values?.length){ctx.fillStyle='#627089';ctx.font='12px sans-serif';ctx.fillText('尚无该项计算记录',10,30);return;}
-        const values=t.values.flat(Infinity);const columns=t.shape.length>=2?t.shape[t.shape.length-1]:Math.min(values.length,8);const rows=Math.ceil(values.length/Math.max(1,columns));const gap=2;const size=Math.max(1,Math.min(26,(width-16)/Math.max(1,columns)-gap,(height-12)/Math.max(1,rows)-gap));const x0=(width-(size+gap)*columns)/2,y0=(height-(size+gap)*rows)/2;const max=Math.max(.00001,...values.map(Math.abs));
-        values.forEach((value,i)=>{const alpha=.12+.78*Math.min(1,Math.abs(value)/max);ctx.fillStyle=value>=0?'rgba(105,87,217,'+alpha+')':'rgba(32,139,137,'+alpha+')';ctx.fillRect(x0+i%columns*(size+gap),y0+Math.floor(i/columns)*(size+gap),size,size);if(size>=23&&values.length<=16){ctx.fillStyle='#26334a';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(value.toFixed(1),x0+i%columns*(size+gap)+size/2,y0+Math.floor(i/columns)*(size+gap)+size/2+3);}});
+        this._tensorPositions=[];
+        const surface=this.canvas('tensor',180);if(!surface)return;const {ctx,width,height}=surface,visual=this.tensorVisual;
+        if(!visual.cells.length){ctx.fillStyle='#627089';ctx.font='12px sans-serif';ctx.fillText('尚无该项计算记录',10,30);return;}
+        const {columns,rows}=visual,gap=3;
+        const size=Math.max(1,Math.min(visual.cells.length<=16?60:26,(width-16)/columns-gap,(height-12)/rows-gap));
+        const x0=(width-(size+gap)*columns)/2,y0=(height-(size+gap)*rows)/2;
+        visual.cells.forEach(cell=>{
+          const x=x0+cell.index%columns*(size+gap),y=y0+Math.floor(cell.index/columns)*(size+gap);
+          this._tensorPositions.push({index:cell.index,x,y,width:size,height:size});
+          ctx.fillStyle=cell.fill;ctx.fillRect(x,y,size,size);
+          if(cell.index===this.tensorCellIndex){ctx.strokeStyle='#4e3eb4';ctx.lineWidth=2;ctx.strokeRect(x-1,y-1,size+2,size+2);}
+          // 小矩阵保留四位小数；极小非零值使用科学计数，明细提供更多有效位。
+          if(size>=40&&visual.cells.length<=16){ctx.fillStyle='#26334a';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(this.number(cell.displayValue),x+size/2,y+size/2+4,size-4);}
+        });
       },
       drawSolution() {
         const curves=this.observation.curves;if(!curves?.length)return;
