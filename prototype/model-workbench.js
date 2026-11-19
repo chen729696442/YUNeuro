@@ -37,6 +37,13 @@
       </div>
       <div v-if="error" class="mw-error" role="alert">{{error}}<button type="button" @click="error=''" aria-label="关闭错误提示">×</button></div>
       <p v-if="message" class="mw-message" role="status">{{message}}</p>
+      <div class="mw-experiment-toolbar" v-if="activeId">
+          <div class="mw-sample-picker"><label class="mw-field">观察训练样本<select ref="sampleSelect" aria-label="观察训练样本" :value="sampleIndex" @change="selectSample($event.target.value)" :disabled="busy"><option v-for="n in sampleOptions" :key="n" :value="n">样本 #{{n+1}}</option></select></label><div class="mw-sample-navigation" role="group" aria-label="训练样本切换"><button class="button quiet" type="button" :disabled="busy||sampleIndex<=0" @click="selectSample(sampleIndex-1)">上一个样本</button><button class="button quiet" type="button" :disabled="busy||sampleIndex>=sampleCount-1" @click="selectSample(sampleIndex+1)">下一个样本</button></div><p class="mw-help mw-sample-status" aria-live="polite">正在观察样本 #{{sampleIndex+1}} / {{sampleCount}}；切换样本不改变训练参数或训练批次。</p></div>
+          <div class="mw-training"><button type="button" class="button primary" :disabled="busy||frozen||computing||!canTrain" @click="running?pause():start()">{{running?'暂停训练':'开始训练'}}</button><button type="button" class="button" :disabled="busy||running||frozen||computing||!canStep" @click="singleStep">单次更新</button><span>更新 <b>{{train.step || 0}}</b> / 10,000</span><small v-if="!canTrain">此插件未开放训练能力。</small></div>
+          <div class="mw-training-context" v-if="trainingScope"><span data-testid="observation-scope">观察对象：训练样本 #{{sampleIndex+1}}；{{frozen?'当前仅作只读观察。':(trainingScope.next.indices.includes(sampleIndex)?'属于':'不属于')+'下次更新使用的数据。'}}</span><span data-testid="training-next-scope">{{frozen?'已冻结，当前不能更新参数。':'下次更新将使用：'+scopeLabel(trainingScope.next)+' · '+trainingScope.optimizer}}</span><span data-testid="training-last-scope" v-if="trainingScope.last">上次更新使用：{{scopeLabel(trainingScope.last)}} · 梯度对应更新前的参数状态 {{trainingScope.last.parameterStep}}</span></div>
+      </div>
+      <component v-if="explanationView" :is="explanationView" :observation="observation" :sample-index="sampleIndex" :step="train.step||0" :running="running" :busy="busy"></component>
+      <training-update-replay v-if="replaySupported" :record="replayRecord" :running="running"></training-update-replay>
       <div class="mw-layout" v-if="activeId">
         <section class="panel mw-config" aria-labelledby="mw-config-title"><div class="panel-heading"><h2 id="mw-config-title">实验配置</h2><span class="subtle">{{taskLabel}}</span></div>
           <div class="mw-config-content"><p class="mw-data-name">{{manifest.datasetLabel}}</p><p class="mw-input-spec">{{manifest.inputDescription}}</p>
@@ -48,20 +55,18 @@
           </div>
         </section>
         <section class="panel mw-network" aria-labelledby="mw-network-title"><div class="panel-heading"><h2 id="mw-network-title">计算结构与训练变化</h2><div class="mw-view-toggle" role="group" aria-label="结构视图维度"><button type="button" :aria-pressed="dimension==='2d'" @click="setDimension('2d')">二维</button><button type="button" :disabled="!canView3d" :aria-pressed="dimension==='3d'" @click="setDimension('3d')">三维</button></div></div>
-          <div class="mw-graph-controls"><label class="mw-field">观察方式<select aria-label="计算图观察方式" v-model="graphMode" @change="drawNetwork"><option value="response">当前响应强度</option><option value="change">本次更新变化</option></select></label><div class="mw-live-values"><span>训练样本 #{{sampleIndex+1}} · 更新 {{train.step||0}}</span><span v-if="graphVisual.changeReady">最大 |Δ节点值| {{number(graphVisual.nodeDeltaMax)}}<br>最大 |Δ连线值| {{number(graphVisual.edgeDeltaMax)}}</span><span v-else>尚无同一样本的更新对照，当前显示响应。</span></div></div>
-          <canvas ref="network" class="mw-network-canvas" role="img" :aria-label="manifest.name+'的'+(dimension==='3d'?'三维':'二维')+'计算结构；节点可在下方选择'" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></canvas>
+          <div class="mw-graph-controls"><label class="mw-field">观察方式<select aria-label="计算图观察方式" v-model="graphMode" @change="drawNetwork"><option value="response">当前响应强度</option><option value="change">本次更新变化</option></select></label><div class="mw-live-values"><span class="mw-mode-badge" data-testid="graph-effective-mode">实际显示：{{graphVisual.mode==='change'?'更新差值':'当前值'}}</span><span>观察样本 #{{sampleIndex+1}} · 更新 {{train.step||0}}</span><span v-if="graphVisual.changeReady">最大 |Δ节点值| {{number(graphVisual.nodeDeltaMax)}}<br>最大 |Δ连线值| {{number(graphVisual.edgeDeltaMax)}}</span><span v-else>尚无同一样本的更新对照，当前显示响应。</span></div><button type="button" class="button quiet mw-sync-view" @click="syncObservationMode">同步到张量</button></div>
+          <p class="mw-help mw-axis-note" v-if="graph.axisNote">{{graph.axisNote}}</p><canvas ref="network" class="mw-network-canvas" role="img" :aria-label="manifest.name+'的'+(dimension==='3d'?'三维':'二维')+'计算结构；'+(graph.axisNote||'节点可在下方选择')" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></canvas>
           <div class="mw-camera" v-if="dimension==='3d'"><span>拖动旋转结构</span><button class="button quiet" type="button" @click="orbit(-.2,0)" aria-label="向左旋转三维结构">左转</button><button class="button quiet" type="button" @click="orbit(.2,0)" aria-label="向右旋转三维结构">右转</button><button class="button quiet" type="button" @click="orbit(0,.15)" aria-label="向上旋转三维结构">俯仰</button><button class="button quiet" type="button" @click="resetCamera">复位</button></div>
           <div class="mw-graph-note"><div class="mw-graph-legend"><span>紫：正值／增加</span><span>青：负值／减少</span><span>灰线：固定运算关系</span></div><span>{{graphVisual.mode==='change'?'节点颜色、大小和连线粗细按本次更新的最大绝对变化缩放；零变化保持淡色。':'节点颜色、大小随响应幅度变化，连线粗细随数值幅度变化；使用固定单调尺度。'}}</span><span>{{graph.edgeValueLabel || '连线表示插件声明的计算关系。'}}</span>{{observation.summary || '网络拓扑通常保持不变；变化的是响应与参数。可点击节点查看数值。'}}<span v-if="dimension==='3d'">三维表示结构布局，与数据维数不同。</span></div>
-          <div class="mw-training"><button type="button" class="button primary" :disabled="busy||frozen||computing||!canTrain" @click="running?pause():start()">{{running?'暂停训练':'开始训练'}}</button><button type="button" class="button" :disabled="busy||running||frozen||computing||!canStep" @click="singleStep">单次更新</button><span>更新 <b>{{train.step || 0}}</b> / 10,000</span><small v-if="!canTrain">此插件未开放训练能力。</small></div>
         </section>
         <section class="panel mw-inspector" aria-labelledby="mw-observation-title"><div class="panel-heading"><h2 id="mw-observation-title">真实计算观察</h2></div><div class="mw-inspector-content">
-          <div class="mw-sample-picker"><label class="mw-field">训练样本<select ref="sampleSelect" aria-label="观察训练样本" :value="sampleIndex" @change="selectSample($event.target.value)" :disabled="busy"><option v-for="n in sampleOptions" :key="n" :value="n">样本 #{{n+1}}</option></select></label><div class="mw-sample-navigation" role="group" aria-label="训练样本切换"><button class="button quiet" type="button" :disabled="busy||sampleIndex<=0" @click="selectSample(sampleIndex-1)">上一个样本</button><button class="button quiet" type="button" :disabled="busy||sampleIndex>=sampleCount-1" @click="selectSample(sampleIndex+1)">下一个样本</button></div><p class="mw-help mw-sample-status" aria-live="polite">正在观察样本 #{{sampleIndex+1}} / {{sampleCount}}；切换样本不改变训练参数。</p></div>
           <div class="mw-sample-values" v-if="observation.sample"><div><span>预测</span><b>{{number(observation.sample.prediction)}}</b></div><div><span>目标／参考</span><b>{{number(observation.sample.target)}}</b></div></div>
           <div class="mw-tensor-controls"><label class="mw-field">观察内容<select aria-label="选择观察张量" :value="tensorIndex" @change="selectTensor($event.target.value)"><option v-for="(t,i) in tensors" :key="i" :value="i">{{t.label}}</option></select></label><label class="mw-field">张量观察方式<select aria-label="张量观察方式" v-model="tensorMode" @change="drawTensor"><option value="response">当前数值</option><option value="change">本次更新变化</option></select></label></div>
-          <div class="mw-tensor-info" v-if="tensor">尺寸 {{tensor.shape.join(' × ')}}<span>{{tensor.scope}}</span><span>{{tensorRange}}</span></div>
+          <div class="mw-tensor-info" v-if="tensor">尺寸 {{tensor.shape.join(' × ')}}<span v-if="tensor.axes&&tensor.axes.length">坐标轴：{{tensor.axes.join(' × ')}}</span><span>{{tensor.scope}}</span><span class="mw-mode-badge" data-testid="tensor-effective-mode">实际显示：{{tensorVisual.mode==='change'?'更新差值':'当前值'}}</span><span v-if="tensorMode==='change'&&!tensorVisual.changeReady">尚无有效对照，暂显示当前值。</span><span>{{tensorRange}}</span></div>
           <canvas ref="tensor" class="mw-tensor-canvas" role="img" tabindex="0" :aria-label="tensor?tensor.label+'的真实数值热力图；点击或用方向键选择格子':'当前没有观察张量'" @click="selectTensorCell" @keydown="moveTensorCell"></canvas>
           <div class="mw-color-legend"><span>{{tensorVisual.mode==='change'?'减少':'负值'}}</span><span>{{tensorVisual.mode==='change'?'增加':'正值'}}</span></div>
-          <div class="mw-tensor-cell-detail" v-if="selectedTensorCell" aria-live="polite"><strong>第 {{Math.floor(tensorCellIndex/tensorVisual.columns)+1}} 行，第 {{tensorCellIndex%tensorVisual.columns+1}} 列</strong><span>当前值：<b data-testid="tensor-cell-current">{{tensorNumber(selectedTensorCell.value)}}</b></span><template v-if="tensorVisual.changeReady"><span>上次更新前：<b data-testid="tensor-cell-before">{{tensorNumber(selectedTensorCell.previousValue)}}</b></span><span>本次 Δ：<b data-testid="tensor-cell-delta">{{tensorNumber(selectedTensorCell.delta)}}</b></span><small>同一样本、同一格子的参数更新前后对照；固定输入的 Δ 为零。</small></template><small v-else>尚无同一样本的更新对照，当前显示数值。点击“单次更新”建立对照。</small><small>点击格子或使用方向键查看更多有效位；高维张量按末轴分列展开。</small></div>
+          <div class="mw-tensor-cell-detail" v-if="selectedTensorCell" :aria-live="running?'off':'polite'"><strong>{{tensorCoordinate}}</strong><span>当前值：<b data-testid="tensor-cell-current">{{tensorNumber(selectedTensorCell.value)}}</b></span><template v-if="tensorVisual.changeReady"><span>上次更新前：<b data-testid="tensor-cell-before">{{tensorNumber(selectedTensorCell.previousValue)}}</b></span><span>本次 Δ：<b data-testid="tensor-cell-delta">{{tensorNumber(selectedTensorCell.delta)}}</b></span><small>同一样本、同一格子的参数更新前后对照；固定输入的 Δ 为零。梯度张量仍以其标明的计算范围与时刻为准。</small></template><small v-else>尚无同一样本的更新对照，当前显示数值。点击“单次更新”建立对照。</small><small>点击格子或使用方向键查看更多有效位；高维张量按末轴分列展开。</small></div>
           <label class="mw-field" v-if="graph.nodes.length">结构节点<select aria-label="选择结构节点" v-model="nodeId" @change="drawNetwork"><option v-for="n in graph.nodes" :key="n.id" :value="n.id">{{n.label}}</option></select></label><div class="mw-node-value" v-if="selectedNode">{{selectedNode.label}}：{{number(selectedNode.value)}}<span v-if="graphVisual.changeReady">本次 Δ：{{number(selectedVisualNode&&selectedVisualNode.delta)}}</span></div>
         </div></section>
         <section class="panel mw-solution" v-if="observation.curves&&observation.curves.length"><div class="panel-heading"><h2>预测解与解析参考</h2><span class="subtle">当前训练坐标的核验；非三维流场</span></div><canvas ref="solution" class="mw-solution-canvas" role="img" aria-label="PINN 当前参数的速度剖面与解析参考"></canvas><div class="mw-loss-legend"><span v-for="curve in observation.curves" :key="curve.label">{{curve.label}}</span><small>横轴：无量纲坐标 z；纵轴：无量纲速度 u</small></div><p class="mw-help mw-optimizer" v-if="observation.notes">{{observation.notes.join(' ')}}</p></section>
@@ -76,17 +81,24 @@
         </div></section>
       </div>
     </section>`,
-    data() { return {models:[],activeId:'',experimentId:'',manifest:{},draft:{},appliedConfig:{},info:{},train:{},validation:{},observation:{},history:[],sampleIndex:0,tensorIndex:0,tensorMode:'response',tensorCellIndex:0,nodeId:'',dimension:'2d',graphMode:'change',yaw:.55,pitch:-.22,running:false,computing:false,busy:false,frozen:false,testMetrics:null,exposure:0,confirmFinal:false,error:'',message:''}; },
+    data() { return {models:[],activeId:'',experimentId:'',manifest:{},draft:{},appliedConfig:{},info:{},train:{},validation:{},observation:{},trainingScope:null,replaySupported:false,replayRecord:null,history:[],sampleIndex:0,tensorIndex:0,tensorMode:'response',tensorCellIndex:0,nodeId:'',dimension:'2d',graphMode:'response',yaw:.55,pitch:-.22,running:false,computing:false,busy:false,frozen:false,testMetrics:null,exposure:0,confirmFinal:false,error:'',message:''}; },
     computed: {
       dirty() { return JSON.stringify(this.draft)!==JSON.stringify(this.appliedConfig); },
       taskLabel() {return {classification:'二分类',regression:'回归'}[this.manifest.task]||this.manifest.task;},
       canTrain() {const c=this.manifest.capabilities||{};return !!(c.training??c.train);},
       canStep() {const c=this.manifest.capabilities||{};return !!(c.singleStep??c.step??this.canTrain);},
       canView3d() {const c=this.manifest.capabilities||{};return !!(c.view3d??c.graph3d??c.graph);},
+      explanationView() {const name=window.YUNModelViews?.[this.observation.explanation?.kind];return typeof name==='string'&&Vue.options.components[name]?name:null;},
       tensors() { return this.observation.tensors || []; },
       tensor() { return this.tensors[this.tensorIndex] || null; },
       tensorVisual() {return YUNModelGraph.buildTensor(this.tensor,this._tensorBefore?.[this.tensorIndex],this.tensorMode);},
       selectedTensorCell() {return this.tensorVisual.cells[this.tensorCellIndex] || null;},
+      tensorCoordinate() {
+        if(this.tensor?.valueLabels?.[this.tensorCellIndex])return this.tensor.valueLabels[this.tensorCellIndex];
+        const shape=this.tensor?.shape||[];let remainder=this.tensorCellIndex;const indices=[];
+        for(let axis=shape.length-1;axis>=0;axis--){indices[axis]=remainder%shape[axis];remainder=Math.floor(remainder/shape[axis]);}
+        return indices.map((index,axis)=>(this.tensor.axes?.[axis] || '轴 '+(axis+1))+' '+(index+1)).join(' · ') || '元素 '+(this.tensorCellIndex+1);
+      },
       tensorRange() {const values=this.tensorVisual.values.filter(Number.isFinite);if(!values.length)return '';return '当前值范围 '+this.number(Math.min(...values))+' 至 '+this.number(Math.max(...values))+'；'+(this.tensorVisual.mode==='change'?'颜色按本张量本次最大 |Δ| '+this.number(this.tensorVisual.maxAbsDelta)+' 缩放。':'颜色使用固定单调尺度 |v| / (1 + |v|)，不随每帧最大值改变。');},
       graph() { return this.observation.graph || {nodes:[],edges:[]}; },
       graphVisual() {return YUNModelGraph.build(this.graph,this._graphBefore,this.graphMode);},
@@ -112,7 +124,9 @@
       tensorNumber(value) {return Number.isFinite(value)?value===0?'0':Math.abs(value)<.001?value.toExponential(6):Number(value.toPrecision(8)).toString():'—';},
       exposureKey(manifest=this.manifest,config=this.appliedConfig) { return (manifest.datasetKey || manifest.id)+':'+JSON.stringify((manifest.dataKeyFields||[]).map(key=>[key,config[key]])); },
       pause() { this.running=false; this._token++; clearTimeout(this._timer); },
-      clearComparison() {this._graphBefore=null;this._tensorBefore=null;this._graphComparison=null;},
+      clearComparison() {this._graphBefore=null;this._tensorBefore=null;this._graphComparison=null;this.replayRecord=null;},
+      scopeLabel(scope) {if(!scope)return '—';if(this.trainingScope?.kind==='physics')return '全部 '+scope.count+' 个训练配点 + '+scope.boundaryCount+' 个已知壁面';if(this.trainingScope?.kind==='full')return '全部 '+scope.count+' 个训练样本';return scope.indices.map(index=>'#'+(index+1)).join('、')+'（批量 '+scope.count+'）';},
+      syncObservationMode() {this.tensorMode=this.graphMode;this.$nextTick(this.drawAll);},
       normalizeTensorCell() {const length=this.tensor?.values?.flat(Infinity).length || 0;if(!Number.isInteger(this.tensorCellIndex)||this.tensorCellIndex<0||this.tensorCellIndex>=length)this.tensorCellIndex=0;},
       viewState() {return {dimension:this.dimension,graphMode:this.graphMode,sampleIndex:this.sampleIndex,tensorIndex:this.tensorIndex,tensorMode:this.tensorMode,tensorCellIndex:this.tensorCellIndex,nodeId:this.nodeId,yaw:this.yaw,pitch:this.pitch};},
       envelope() { return {format:'yuneuro-workbench',version:1,experimentId:this.experimentId,modelId:this.activeId,pluginVersion:this.manifest.version,config:copy(this.appliedConfig),checkpoint:this._session.checkpoint(),history:copy(this.history),view:this.viewState(),testExposure:this.exposure}; },
@@ -146,7 +160,7 @@
         this.appliedConfig=copy(candidate.describe().config); this.draft=copy(this.appliedConfig);
         const view=retainedView || saved?.view || {};
         this.dimension=['2d','3d'].includes(view.dimension)?view.dimension:'2d';
-        this.graphMode=['response','change'].includes(view.graphMode)?view.graphMode:'change';this.clearComparison();
+        this.graphMode=['response','change'].includes(view.graphMode)?view.graphMode:'response';this.clearComparison();this.replaySupported=typeof candidate.lastUpdateTrace==='function';
         this.sampleIndex=Number.isInteger(view.sampleIndex)&&view.sampleIndex>=0&&view.sampleIndex<candidate.describe().splitInfo.train?view.sampleIndex:0;
         this.tensorIndex=Number.isInteger(view.tensorIndex)&&view.tensorIndex>=0?view.tensorIndex:0;
         this.tensorMode=['response','change'].includes(view.tensorMode)?view.tensorMode:'response';
@@ -158,7 +172,7 @@
         this.refresh(); if(previous)previous.dispose();
       },
       refresh() {
-        this.info=this._session.describe(); this.train=this._session.metrics(); this.validation=this._session.metrics('validation');
+        this.info=this._session.describe(); this.train=this._session.metrics(); this.validation=this._session.metrics('validation');this.trainingScope=this._session.trainingContext?.() || null;
         if(this._graphComparison&&(this._graphComparison.step!==this.train.step||this._graphComparison.sampleIndex!==this.sampleIndex||this._graphComparison.experimentId!==this.experimentId))this.clearComparison();
         const checkpoint=this._session.checkpoint(); this.frozen=!!checkpoint.finalized; this.testMetrics=checkpoint.testMetrics;
         this.observation=this._session.observe(this.sampleIndex);
@@ -189,7 +203,19 @@
         if(this.computing||this.busy||this.frozen||!this.canTrain||this.train.step>=10000)return;
         this.computing=true; const session=this._session;
         const observedIndex=this.sampleIndex,experimentId=this.experimentId;
-        this._pending=(async()=>{const before=session.observe(observedIndex),beforeGraph=copy(before.graph||{nodes:[],edges:[]}),beforeTensors=copy(before.tensors||[]);await session.trainStep(); if(this._session===session){this.clearComparison();if(this.sampleIndex===observedIndex){this._graphBefore=beforeGraph;this._tensorBefore=beforeTensors;this._graphComparison={sampleIndex:observedIndex,experimentId,step:session.metrics().step};}this.refresh();} })();
+        this._pending=(async()=>{
+          const before=session.observe(observedIndex),beforeGraph=copy(before.graph||{nodes:[],edges:[]}),beforeTensors=copy(before.tensors||[]);
+          await session.trainStep();
+          if(this._session===session){
+            this.clearComparison();
+            if(this.sampleIndex===observedIndex){this._graphBefore=beforeGraph;this._tensorBefore=beforeTensors;this._graphComparison={sampleIndex:observedIndex,experimentId,step:session.metrics().step};}
+            this.refresh();
+            const trace=session.lastUpdateTrace?.();
+            if(this.sampleIndex===observedIndex&&trace?.toStep===this.train.step&&trace.fromStep===trace.toStep-1){
+              this.replayRecord=Object.freeze(copy({...trace,modelId:this.activeId,modelName:this.manifest.name,experimentId,observation:{sampleIndex:observedIndex,before:before.sample,after:this.observation.sample}}));
+            }
+          }
+        })();
         try {await this._pending;} catch(e){this.pause();this.error=e.message;} finally{this.computing=false;this._pending=null;}
       },
       start() {
@@ -270,7 +296,7 @@
         const selected=positions.get(this.nodeId);
         if(selected){const text=(this.graphVisual.mode==='change'?'Δ ':'')+this.number(selected.node.displayValue);ctx.font='12px "Microsoft YaHei",sans-serif';const boxWidth=ctx.measureText(text).width+12,x=Math.max(4,Math.min(width-boxWidth-4,selected.x-boxWidth/2)),y=Math.min(height-25,selected.y+selected.node.radius+10);ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(x,y,boxWidth,21);ctx.fillStyle='#26334a';ctx.textAlign='center';ctx.fillText(text,x+boxWidth/2,y+15);}
         ctx.font='12px "Microsoft YaHei",sans-serif';ctx.fillStyle='#627089';ctx.textAlign='center';
-        layerIds.forEach((layer,l)=>{const x=layerIds.length===1?width/2:width/2+(l/(layerIds.length-1)-.5)*span;if(this.dimension==='2d')ctx.fillText(l===0?'输入':l===layerIds.length-1?'输出':'层 '+l,x,26);});
+        layerIds.forEach((layer,l)=>{const x=layerIds.length===1?width/2:width/2+(l/(layerIds.length-1)-.5)*span;if(this.dimension==='2d')ctx.fillText(this.graph.layerLabels?.[layer] || (l===0?'输入':l===layerIds.length-1?'输出':'层 '+l),x,26);});
         if(this.dimension==='3d'){ctx.textAlign='left';ctx.fillText('三维结构布局 · 拖动旋转',14,24);}
       },
       drawTensor() {

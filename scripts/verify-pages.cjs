@@ -92,6 +92,7 @@ function runUI(filename, baseURL) {
     await runUI('verify-model-graph.cjs', baseURL);
     await runUI('verify-model-samples.cjs', baseURL);
     await runUI('verify-model-tensors.cjs', baseURL);
+    await runUI('verify-model-explanation.cjs', baseURL);
     console.log('Cloudflare Pages 实际发布目录检查通过；尚未执行云端部署。');
   } finally {
     if (browser) await browser.close();

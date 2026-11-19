@@ -110,7 +110,7 @@
         }
         nodes.push({id:'prediction',label:'下一步预测',layer:3,value:result.prediction.data});
         for(var d=0;d<D;d+=1) edges.push({source:'representation'+d,target:'prediction',weight:readout[d].data,kind:'parameter',label:'线性读出权重'});
-        return {graph:{nodes:nodes,edges:edges,edgeValueLabel:'注意力系数／读出权重；其余为结构关系'},tensors:[
+        return {graph:{nodes:nodes,edges:edges,layerLabels:{0:'输入位置 1–6',1:'末位置双头',2:'末位置表示',3:'下一步读出'},axisNote:'图中注意力仅对应查询位置 t=6；完整查询位置与来源位置的关系见 6×6 注意力张量。',edgeValueLabel:'注意力系数／读出权重；其余为结构关系'},tensors:[
           {label:'输入序列',shape:[6,1],values:sample.x.slice(),axes:['时间步','特征'],scope:'所选独立序列'},
           {label:'嵌入与位置编码',shape:[6,D],values:result.positions.flat(),axes:['时间步','模型维度'],scope:'所选独立序列'},
           {label:'注意力（头 1）',shape:[6,6],values:result.attention[0].flat(),axes:['查询位置','来源位置'],scope:'含因果掩码；每行权重和为 1'},

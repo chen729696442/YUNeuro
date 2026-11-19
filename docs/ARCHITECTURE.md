@@ -20,6 +20,8 @@ MySQL：users / experiments / shares，Flyway 版本化迁移
 
 完整系统由 Java 在 `127.0.0.1:8080` 同源提供页面和 API。Windows 设置脚本在忽略目录 `.local/` 安装工具和本机 MySQL，使用 3307 端口；正常数据库 `jianwei` 与测试数据库 `jianwei_test` 隔离。Node 5173 模式可独立运行浏览器功能，但云端请求仍需 8080 后端；服务不可用会明确报错。依赖与运行步骤见[快速入门](GETTING_STARTED.md)，API、数据库和会话细节见[后端文档](BACKEND.md)。
 
+仓库开发版另增多模型工作台：构建时发现受控清单，运行时由注册表加载插件并创建会话，公共 Vue 组件调用统一的训练、观察、指标和检查点方法。当前小型 MLP、CNN、LSTM、Transformer 以及使用 MLP 骨干的 PINN 均在浏览器计算；统一会话协议不是 Java HTTP 训练接口。新 `yuneuro-workbench` 存档使用独立 IndexedDB／JSON，尚未接入上述旧版云快照校验器。协议与扩展边界见[模型插件说明](MODEL_PLUGINS.md)，答辩中的 Java 设计解释见[答辩说明](DEFENSE.md)。
+
 ## 模块职责
 
 | 文件 | 职责 | 修改时重点核验 |
@@ -29,6 +31,9 @@ MySQL：users / experiments / shares，Flyway 版本化迁移
 | `prototype/experiments.js` | 七个案例、单变量对照、对照导出与恢复 | 固定条件相同、同步步数、共同指标、单侧终评缓存与冻结 |
 | `prototype/app.js` | Vue 工作台状态、训练调度、Canvas/SVG 绘图、神经元检查、保存与导入导出 | 页面与引擎一致、恢复兼容、操作不误改模型 |
 | `prototype/learning-views.js` | 案例、对照和 CFD 页面组件 | 组件生命周期、页面切换、对照锁定 |
+| `prototype/model-registry.js` / `models/` | 受控插件加载、模型清单、独立会话及算法适配 | 协议与配置校验、输入语义、模型切换隔离 |
+| `prototype/model-core.js` / `model-workbench.js` | 小模型自动微分与通用训练会话、公共工作台和本地检查点 | 批次真实范围、数值更新、冻结与恢复、观察只读 |
+| `prototype/cnn-explorer.js` / `update-replay.js` | 专属局部计算联动、已完成更新的只读回放 | 来源格子与公式一致，不把播放当作训练，不伪造历史 |
 | `prototype/index.html` | 页面结构、表单、可访问名称与模板 | 实际操作语义、键盘操作、页面加载 |
 | `prototype/cloud-client.js` / `cloud-views.js` | 会话/CSRF、个人档案与只读分享交互 | 未登录继续学习、保存对象正确、恢复失败不覆盖原实验、撤销状态 |
 | `backend/src/main/java/` | 账号、权限、档案、分享及快照结构校验 | 密码哈希、会话/CSRF、按所有者查询、非法输入、容量限制 |
@@ -43,7 +48,7 @@ MySQL：users / experiments / shares，Flyway 版本化迁移
 ## 数学约定
 
 - 隐藏层支持 Tanh、ReLU、Sigmoid。分类输出使用 Sigmoid，配合数值稳定的二元交叉熵；回归输出为线性，损失可选 MSE 或 MAE。
-- 一步训练对训练集全部样本累计梯度后取平均，执行一次无动量 SGD 更新。
+- 原 MLP 工作台一步对训练集全部样本累计梯度后取平均，执行一次无动量 SGD 更新。新工作台的 CNN／LSTM／Transformer 使用固定顺序循环小批次 SGD 和全局范数裁剪；PINN 专门会话使用 Adam。统一 `trainStep()` 表示一次参数更新，不要求所有模型使用相同优化器。
 - 节点与反传视图显示选中训练样本的局部计算，参数更新预览使用全训练集平均梯度。两者必须明确区分。
 - ReLU 在零点、MAE 在零误差处不可微；实现采用零导数/次梯度约定，不应把这些点当作光滑函数的普通梯度核验点。
 - 当前规模是小型网络演示，工作台与对照限制单次训练为 10,000 步。运算在主线程分批推进，不提供大型模型或 GPU 训练能力。

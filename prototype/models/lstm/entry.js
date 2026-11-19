@@ -68,8 +68,9 @@
       describe:function () {return {name:'小型 LSTM', architecture:'单层 LSTM + 线性读出', inputShape:[6,1], outputShape:[1], optimizer:'SGD', loss:'MSE', datasetKey:'sine-sequence-v1', note:'每个样本来自独立生成的完整序列；相邻窗口不跨集合共享观测。'};},
       observe:function (sample) {
         var result = forward(sample.x), trace = result.trace;
-        var nodes = [], edges = [];
+        var nodes = [], edges = [], layerLabels = {6:'下一步读出'};
         for (var t = 0; t < 6; t += 1) {
+          layerLabels[t]='t='+(t+1);
           nodes.push({id:'x' + t, label:'x' + (t+1), layer:t, value:sample.x[t]});
           nodes.push({id:'h' + t, label:'h' + (t+1) + ' 均值', layer:t, value:trace.h[t].reduce(function (a,b) {return a+b;},0)/H});
           edges.push({source:'x' + t, target:'h' + t, kind:'structure', label:'输入与门控'});
@@ -77,7 +78,7 @@
         }
         nodes.push({id:'prediction', label:'下一步预测', layer:6, value:result.prediction.data});
         edges.push({source:'h5', target:'prediction', kind:'structure', label:'线性读出'});
-        return {graph:{nodes:nodes,edges:edges,edgeValueLabel:'结构关系（不代表单个权重）'}, tensors:[
+        return {graph:{nodes:nodes,edges:edges,layerLabels:layerLabels,axisNote:'横向是时间步，不是堆叠的网络层；所有时间步共享同一组 LSTM 参数，状态节点显示隐藏向量均值。',edgeValueLabel:'结构关系（不代表单个权重）'}, tensors:[
           {label:'输入序列',shape:[6,1],values:sample.x.slice(),axes:['时间步','特征'],scope:'所选独立序列'},
           tensor('隐藏状态 h',trace.h), tensor('细胞状态 c',trace.c), tensor('输入门 i',trace.i), tensor('遗忘门 f',trace.f), tensor('输出门 o',trace.o), tensor('候选状态 g',trace.g),
           {label:'预测与目标',shape:[2],values:[result.prediction.data,sample.y],axes:['预测、目标'],scope:'下一时间步'}

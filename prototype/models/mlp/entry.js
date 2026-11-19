@@ -14,15 +14,17 @@
     const session = {
       describe: () => ({id:'mlp',version:'1.0.0',config:copy(cfg),splitInfo:copy(engine.splitInfo),parameterCount:engine.weights.flat(2).length+engine.biases.flat().length,task:engine.task,optimizer:'SGD；全训练集平均梯度'}),
       trainStep: () => {if(engine.stepCount>=10000)throw new Error('已达到 10,000 次更新上限。');return engine.step();},
+      trainingContext: () => {const indices=Array.from({length:engine.splitInfo.train},(_,index)=>index);return {kind:'full',optimizer:'SGD',next:{indices:indices.slice(),count:indices.length},last:engine.stepCount>0?{indices:indices.slice(),count:indices.length,parameterStep:engine.stepCount-1}:null};},
       predict: input => {if(!Array.isArray(input)||input.length!==2||!Array.from(input).every(Number.isFinite))throw new Error('MLP 输入必须是两个有限数值。');return engine.predict(input);},
       metrics: (split='train') => ({...engine.metrics(split),count:engine.splitInfo[split],parameterCount:parameterCount(),finalized:engine.finalized}),
       finalizeTest() { const result = engine.finalize(); exposure = Math.max(1,exposure); return copy(result); },
       observe(index = 0,split='train') {
         if(split!=='train')throw new Error('MLP 适配器只开放训练样本观察；测试指标通过冻结终评获取。');
-        const t = engine.trace(index), nodes = [], edges = [];
+        const t = engine.trace(index), nodes = [], edges = [], layerLabels = {};
+        t.activations.forEach((_,l)=>{layerLabels[l]=l===0?'输入特征':l===t.activations.length-1?'输出':'隐藏层 '+l;});
         t.activations.forEach((layer,l) => layer.forEach((value,j) => nodes.push({id:l+'-'+j,label:l===0?'输入 '+(j+1):l===t.activations.length-1?'输出':'神经元 '+(j+1),layer:l,value})));
         engine.weights.forEach((matrix,l) => matrix.forEach((row,j) => row.forEach((weight,i) => edges.push({source:l+'-'+i,target:(l+1)+'-'+j,weight,kind:'parameter',label:'参数权重'}))));
-        return {graph:{nodes,edges,edgeValueLabel:'连接权重（当前参数）'},sample:{input:t.sample.x,target:t.sample.y,prediction:t.prediction},tensors:[
+        return {graph:{nodes,edges,layerLabels,axisNote:'横向为网络层；节点显示当前样本的激活，连线显示可训练权重。',edgeValueLabel:'连接权重（当前参数）'},sample:{input:t.sample.x,target:t.sample.y,prediction:t.prediction},tensors:[
           {label:'选定样本的隐藏层激活',shape:[cfg.width],values:t.activations[1],scope:'当前参数；训练样本 #'+index},
           {label:'第一层权重',shape:[cfg.width,2],values:engine.weights[0].flat(),scope:'当前参数'},
           {label:'第一层单样本梯度',shape:[cfg.width,2],values:t.gradWeights[0].flat(),scope:'单样本梯度；实际更新使用全训练集平均梯度'}

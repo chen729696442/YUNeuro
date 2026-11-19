@@ -26,6 +26,10 @@
 
 张量热力图独立提供“当前数值／本次更新变化”。小矩阵显示四位小数，极小非零值使用科学计数；点击格子或用方向键可同时查看更多有效位的当前值、上次更新前数值和真实差值。当前值采用固定单调色阶，差值按本张量本次最大绝对变化缩放；换样本、模型或新建实验会清除旧对照。CNN 池化结果从 6×6 特征图经 2×2、步长 2 的平均池化得到 3×3；图中通道节点显示均值，完整无重叠的平均池化保留整体均值，并不表示逐格结果没有变化。专项检查使用 `npm run test:models:tensors`。
 
+**计算过程联动：** 选择“小型 CNN”后，页面优先显示输入、共享卷积核、Tanh 后特征图及池化结果。点击特征格子可追溯输入 3×3 区域、九项乘积、偏置及真实激活；点击池化格子会高亮对应四个特征值并代入平均公式。分类结果同时显示横线／竖线概率、目标类别和预测是否正确。样本选择与训练操作位于顶部；训练范围分别说明下次／上次使用的真实数据，观察样本不会指定训练批次。
+
+CNN、LSTM、Transformer 的 SGD 会话提供最近一次真实更新回放：点击“单次更新”，再在“一次真实更新回放”中查看批次平均损失、原始梯度、裁剪系数及参数更新公式。播放、拖动和参数选择只改变解释阶段；连续训练时先暂停再查看。记录仅驻留内存，切换样本／模型、重新配置或恢复档案后清空；MLP 与 PINN 本轮未接入该回放。结构与张量图明确标注实际显示模式，LSTM 横轴标为共享参数的时间展开。专项检查使用 `npm run test:models:explanation`。
+
 **技术栈：Vue 2 + 浏览器 JavaScript 计算，Java 21 / Spring Boot 4.1.1 + MySQL 保存个人实验档案。** 浏览案例、训练和本地实验无需登录；登录后可保存、恢复工作台与对照实验，并创建只读分享。服务器负责保存与权限控制，不执行网络训练。
 
 更名保留 `jianwei-experiment` / `jianwei-comparison` JSON 格式、浏览器存储键、数据库名及内部标识，兼容现有实验、字号设置和云档案；本次更名无需迁移数据。
@@ -36,7 +40,7 @@
 
 发行说明：[0.2.0 前端实验室](docs/releases/0.2.0.md) · [0.3.0 后端档案与分享](docs/releases/0.3.0.md) · [0.3.1 中文注释维护版](docs/releases/0.3.1.md)。三个版本均已发布至 [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases)，维护版包含旧库的显式升级要求。
 
-[快速入门](docs/GETTING_STARTED.md) · [Cloudflare 发布](docs/CLOUDFLARE_PAGES.md) · [后端与数据库](docs/BACKEND.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md) · [Gitee 平台状态](docs/GITEE_SETTINGS.md)
+[快速入门](docs/GETTING_STARTED.md) · [Cloudflare 发布](docs/CLOUDFLARE_PAGES.md) · [后端与数据库](docs/BACKEND.md) · [架构与计算约定](docs/ARCHITECTURE.md) · [答辩说明：多模型接口与 Java 职责](docs/DEFENSE.md) · [贡献指南](CONTRIBUTING.md) · [更新日志](CHANGELOG.md) · [审阅清单](docs/REVIEW_CHECKLIST.md) · [项目范围演变](docs/PROJECT_HISTORY.md) · [Gitee 平台状态](docs/GITEE_SETTINGS.md)
 
 ## 启动完整系统
 
@@ -77,6 +81,8 @@ node prototype/server.mjs
 以下为可视化实验界面示例。数值对应截图中的配置与步数，不是对其他实验的效果承诺；云档案操作见快速入门。
 
 ![多模型工作台开发版](prototype/preview/yuneuro-multimodel.png)
+
+![CNN 输入、卷积与池化的真实计算联动](prototype/preview/yuneuro-cnn-linked.png)
 
 ![实验工作台](prototype/preview/yuneuro-workbench.png)
 

@@ -15,6 +15,7 @@ const assets = [
   'learning-views.js', 'cloud-client.js', 'cloud-views.js', 'app.js',
   'deployment-config.js', 'vendor/vue.min.js', 'THIRD_PARTY_NOTICES.md',
   'model-core.js', 'model-catalog.js', 'model-registry.js', 'model-graph.js', 'model-workbench.js', 'model-workbench.css',
+  'cnn-explorer.js', 'cnn-explorer.css', 'update-replay.js',
   ...discoveredModels.assets,
 ];
 

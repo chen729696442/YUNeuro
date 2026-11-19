@@ -145,6 +145,7 @@
     this.testExposure = 0;
     this.disposed = false;
     this.lastGradients = this.parameters.map(function () { return 0; });
+    this._lastUpdateTrace = null;
     this._metricCache = {};
     this.history = [];
     this.history.push(this._historyPoint());
@@ -191,17 +192,30 @@
     return this._metrics(split);
   };
   SupervisedSession.prototype._historyPoint = function () { return Object.assign({}, this.metrics('train'), {validation:this.metrics('validation')}); };
+  SupervisedSession.prototype.trainingContext = function () {
+    this._assertAlive();
+    var count=Math.min(this.batchSize,this.splits.train.length), total=this.splits.train.length;
+    var indices=function (start) { return Array.from({length:count},function (_,index) { return (start+index)%total; }); };
+    return {kind:'batch',optimizer:'SGD',next:{indices:indices(this.cursor),count:count},last:this.step>0?{indices:indices((this.cursor-count+total)%total),count:count,parameterStep:this.step-1}:null};
+  };
+  SupervisedSession.prototype.lastUpdateTrace = function () {
+    this._assertAlive();
+    return clone(this._lastUpdateTrace);
+  };
   SupervisedSession.prototype.trainStep = function () {
     this._assertAlive();
     if (this.finalized) throw new Error('该实验已经冻结，不能继续训练。');
     if (this.step >= this.maxSteps) throw new Error('已达到此小模型的更新步数上限。');
     var self = this, losses = [], nextCursor = this.cursor;
+    var before=this.parameters.map(function (value) { return value.data; }), sampleIndices=[], fromStep=this.step;
     this.parameters.forEach(function (value) { value.grad = 0; });
     for (var i = 0; i < Math.min(this.batchSize, this.splits.train.length); i += 1) {
+      sampleIndices.push(nextCursor);
       losses.push(this.options.loss(this.splits.train[nextCursor]));
       nextCursor = (nextCursor + 1) % this.splits.train.length;
     }
-    mean(losses).backward();
+    var batchLoss=mean(losses);
+    batchLoss.backward();
     var raw = this.parameters.map(function (value) { return finite(value.grad, '梯度'); });
     var norm = finite(Math.sqrt(raw.reduce(function (total, value) { return total + value * value; }, 0)), '梯度范数');
     var scale = norm > this.gradientClip ? this.gradientClip / norm : 1;
@@ -213,6 +227,10 @@
     this.lastGradientScale = scale;
     this.cursor = nextCursor;
     this.step += 1;
+    // 直接记录这一次真实更新的数值证据；只驻留内存，不进入检查点或重新训练生成。
+    this._lastUpdateTrace={fromStep:fromStep,toStep:this.step,sampleIndices:sampleIndices,optimizer:'SGD',learningRate:this.learningRate,gradientClip:this.gradientClip,gradientNorm:norm,gradientScale:scale,batchLossBefore:batchLoss.data,parameters:this.parameters.map(function (value,index) {
+      return {label:value.label,before:before[index],gradient:raw[index],appliedGradient:raw[index]*scale,after:next[index]};
+    })};
     this._metricCache = {};
     var point = this._historyPoint();
     this.history.push(point);
@@ -292,9 +310,10 @@
     this.lastGradients = state.lastGradients;
     this.lastGradientNorm = state.lastGradientNorm;
     this.lastGradientScale = state.lastGradientScale;
+    this._lastUpdateTrace = null;
     this._metricCache = {};
     return this;
   };
-  SupervisedSession.prototype.dispose = function () { this.disposed = true; this._metricCache = {}; };
+  SupervisedSession.prototype.dispose = function () { this.disposed = true; this._metricCache = {}; this._lastUpdateTrace = null; };
   return {Value:Value, sum:sum, mean:mean, withNoGrad:withNoGrad, seededRandom:seededRandom, SupervisedSession:SupervisedSession, clone:clone, stable:stable, version:'1.0.0'};
 });

@@ -44,20 +44,22 @@
     var outputBias = parameter('分类偏置', 0.02);
     function forward(inputData) {
       if (!Array.isArray(inputData) || inputData.length !== 64 || inputData.some(function (value) { return !Number.isFinite(value) || value < 0 || value > 1; })) throw new Error('CNN 输入必须是 64 个有限的 0–1 像素，表示 8×8 单通道图像。');
-      var features = [], pooled = [];
+      var features = [], pooled = [], preactivations = [];
       for (var channel = 0; channel < config.channels; channel += 1) {
-        var map = [];
+        var map = [], preactivationMap = [];
         for (var y = 0; y < 6; y += 1) for (var x = 0; x < 6; x += 1) {
           var value = convBias[channel];
           for (var ky = 0; ky < 3; ky += 1) for (var kx = 0; kx < 3; kx += 1) value = value.add(kernels[channel][ky * 3 + kx].mul(inputData[(y + ky) * 8 + x + kx]));
+          preactivationMap.push(value.data);
           map.push(value.tanh());
         }
         features.push(map);
+        preactivations.push(preactivationMap);
         for (var py = 0; py < 3; py += 1) for (var px = 0; px < 3; px += 1) pooled.push(Core.mean([map[py * 12 + px * 2],map[py * 12 + px * 2 + 1],map[py * 12 + px * 2 + 6],map[py * 12 + px * 2 + 7]]));
       }
       var logit = outputBias;
       for (var i = 0; i < pooled.length; i += 1) logit = logit.add(pooled[i].mul(outputWeights[i]));
-      return {logit:logit, probability:logit.sigmoid(), features:features, pooled:pooled};
+      return {logit:logit, probability:logit.sigmoid(), features:features, pooled:pooled, preactivations:preactivations};
     }
     function loss(sample, result) { result = result || forward(sample.x); return result.logit.softplus().sub(result.logit.mul(sample.y)); }
     var session = new Core.SupervisedSession({
@@ -83,7 +85,10 @@
           tensors.push({label:'特征图 ' + (index + 1),shape:[6,6],axes:['行','列'],values:result.features[index].map(function (value) { return value.data; }),scope:'选定样本，Tanh 后'});
           tensors.push({label:'池化结果 ' + (index + 1),shape:[3,3],axes:['行','列'],values:result.pooled.slice(index * 9,index * 9 + 9).map(function (value) { return value.data; }),scope:'6×6 特征图经 2×2 平均池化，步长 2，得到 3×3'});
         }
-        return {graph:{nodes:nodes,edges:edges,edgeValueLabel:'卷积核／读出参数均值；池化边为结构关系'},tensors:tensors,summary:'通道节点显示均值；当前平均池化完整、无重叠覆盖特征图，池化前后整体均值相同，空间尺寸从 6×6 变为 3×3。每个通道共享一个 3×3 核；参数连线仅显示均值。'};
+        var explanation={kind:'cnn-local',input:sample.x.slice(),channels:Array.from({length:config.channels},function (_,channel) {
+          return {kernel:kernels[channel].map(function (value) { return value.data; }),bias:convBias[channel].data,preactivation:result.preactivations[channel].slice(),activation:result.features[channel].map(function (value) { return value.data; }),pooled:result.pooled.slice(channel*9,channel*9+9).map(function (value) { return value.data; })};
+        }),readout:{weights:outputWeights.map(function (value) { return value.data; }),bias:outputBias.data,pooled:result.pooled.map(function (value) { return value.data; }),logit:result.logit.data,probability:result.probability.data,target:sample.y,loss:loss(sample,result).data}};
+        return {graph:{nodes:nodes,edges:edges,layerLabels:{0:'输入 8×8',1:'卷积 + Tanh 6×6',2:'平均池化 3×3',3:'概率读出'},axisNote:'横向为计算阶段；每个通道节点是张量均值，不代表单个像素。',edgeValueLabel:'卷积核／读出参数均值；池化边为结构关系'},tensors:tensors,explanation:explanation,summary:'通道节点显示均值；当前平均池化完整、无重叠覆盖特征图，池化前后整体均值相同，空间尺寸从 6×6 变为 3×3。每个通道共享一个 3×3 核；参数连线仅显示均值。'};
       }
     });
     // 数值核验入口只用于开发检查，界面观察使用 observe，不暴露假造的梯度。

@@ -28,6 +28,10 @@ The observation panel lists every training sample and provides previous/next con
 
 Tensor heatmaps have independent current-value and same-sample update-difference modes. Small matrices show four decimal places or scientific notation; clicking a cell or using arrow keys reveals more significant digits for its current, pre-update and difference values. Current-value colors use a fixed monotonic scale, while differences use the maximum absolute change in that tensor for the update. The CNN uses non-overlapping 2×2 average pooling with stride 2, reducing a 6×6 feature map to 3×3. Its graph nodes show channel means, which this pooling preserves; equal means do not imply equal spatial outputs. Run `npm run test:models:tensors` for the browser checks.
 
+The CNN now links input pixels, shared kernel parameters, activated feature maps and pooling outputs in one view. Selecting a feature reveals its 3×3 input region, nine products, bias and actual Tanh output; selecting a pooled value highlights its four sources. Classification results include both class probabilities and the target class. The toolbar separates the observed sample from the actual next/previous training batch. Model-specific axis titles distinguish LSTM time steps from network depth.
+
+CNN, LSTM and Transformer SGD sessions can replay the latest actual update, including its batch loss, raw gradient, clipping scale and parameter update. Playback is read-only; pause continuous training before inspecting a record. Records remain in memory and are cleared when changing samples/models, creating a new experiment or restoring an archive. MLP and PINN are not connected to this replay in this batch. Run `npm run test:models:explanation` for the dedicated browser checks.
+
 **Technology:** Vue 2 and browser-side JavaScript training, with **Java 21, Spring Boot 4.1.1 and MySQL** for personal archives. Learning, training and local JSON files remain available without an account. Signed-in users can save and restore workbench and comparison experiments and create read-only shares. The server handles storage and access control; it does not train networks.
 
 The rename retains the `jianwei-experiment` / `jianwei-comparison` JSON formats, browser storage keys, database names and internal identifiers for compatibility with existing experiments, font settings and cloud archives. No data migration is required for this rename.
@@ -37,6 +41,8 @@ The **static public demo is live on [Cloudflare Workers](https://yuneuro.7296964
 In released v0.3.1, CNN, RNN and Transformer provide structural explanations only; the development addition above supplies real training in a separate workbench. Pushing Gitee does not automatically update the public demo. Full Java/MySQL public deployment remains incomplete. CFD and PINN cases are limited to steady parallel-plate flow with fixed physical conditions. See the [roadmap](docs/ROADMAP.md).
 
 Release notes: [0.2.0 frontend](docs/releases/0.2.0.md), [0.3.0 archives and sharing](docs/releases/0.3.0.md), [0.3.1 maintenance](docs/releases/0.3.1.md). All three are published on [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases). Existing databases need the explicit comment-checksum upgrade described in the maintenance release.
+
+[Defense notes (Chinese)](docs/DEFENSE.md) explain the common model contract, its relation to Java interface design, the implemented backend responsibilities and current limits.
 
 ## Run locally
 

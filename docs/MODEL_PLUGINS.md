@@ -94,12 +94,18 @@ const session = new Core.SupervisedSession({
 | `metrics()` / `metrics('validation')` | 训练或验证指标；冻结前拒绝 `metrics('test')` |
 | `finalizeTest()` | 最终评估并冻结，重复查看使用缓存 |
 | `observe(index, split)` | 默认观察训练样本，返回结构与张量 |
+| `trainingContext()`（可选） | 只读返回真实下次／上次更新的数据范围、优化器及梯度对应参数时刻 |
+| `lastUpdateTrace()`（可选） | 最近一次成功更新的只读内存记录；恢复与释放后为空，不进入检查点 |
 | `checkpoint()` / `restore(state)` | 完整检查点与校验恢复 |
 | `dispose()` | 禁止继续使用已释放会话，由调用者撤销引用 |
 
 `step` 是当前更新步数属性，不是训练方法。不要用它替代 `trainStep()`。
 
 通用监督会话使用固定顺序循环的小批次 SGD；批次只从训练集选取。梯度先取小批均值，再按声明的全局范数上限裁剪。现有 MLP 适配器仍使用原来的训练集全批均值更新，不因统一接口而改变其计算算法。PINN 使用专门会话，保留物理方程、边界与解析核验指标。
+
+`trainingContext()` 返回 `{kind, optimizer, next, last}`：`next` 和非空的 `last` 包含零起始训练索引 `indices` 及数量 `count`；物理训练另列 `boundaryCount`，`last.parameterStep` 是梯度计算时的参数更新次数。`kind` 为 `batch`、`full` 或 `physics`。观察样本不决定真实批次，验证或测试样本不能出现在训练范围中。循环采样的上次范围可由检查点游标重建，但这不等于恢复了历史计算轨迹。
+
+Core 的 `lastUpdateTrace()` 直接采集成功更新使用的 `batchLossBefore`、`sampleIndices`、`fromStep/toStep`、学习率、梯度范数／裁剪系数和各参数的 `{label,before,gradient,appliedGradient,after}`。界面播放五个解释阶段，只读取记录，不调用 `trainStep()`；观察样本的前向预测与真实批次平均损失分别标注。这里只保留最新一份记录，恢复存档不伪造过去的梯度轨迹。当前 CNN、LSTM、Transformer 接入该 SGD 回放；原 MLP、PINN 未实现这一可选记录接口。
 
 ## 自动微分工具
 
@@ -134,6 +140,10 @@ const session = new Core.SupervisedSession({
 上例数值仅解释字段，不是性能或训练结果。二维和三维结构视图读取同一 `graph`，切换视角不改变权重、更新步数或数据。三维表示计算拓扑的空间布局，不是神经网络的物理真实形状；空间布局也不会把一维平行板案例变成三维 CFD 求解。
 
 CNN 通道节点是聚合视图，应说明边权是否为均值，而不能把聚合连接冒充完整展开计算图。LSTM 时间步、Transformer 注意力、PINN 坐标和残差都有不同轴含义，不能只返回一组无说明的数值。
+
+`graph.layerLabels` 按层编号声明实际阶段标题，`graph.axisNote` 说明横向维度；LSTM 的层编号表示共享参数单元的时间展开，不是堆叠深度。张量的 `axes` 必须对应形状轴；混合物理量可用 `valueLabels` 给每个元素命名，避免只显示通用行列。
+
+模型专属解释是可选增强：`observe()` 可以返回 `explanation:{kind,...}`。解释器通过 `Vue.component(name, ...)` 注册，并登记到 `window.YUNModelViews[kind]=name`；公共工作台传入 `observation/sampleIndex/step/running/busy`，无需针对每个新模型修改工作台分支。没有登记视图时仍显示通用结构与张量。当前 `cnn-local` 包含真实输入、各通道卷积核／偏置／激活前值／激活值／池化值及读出记录；CNN 视图只解释该次前向数据，不持有训练器。新增脚本必须进入受控模型资源或静态资源白名单。
 
 边的 `kind` 区分 `parameter`（参数）、`aggregate`（参数聚合量）、`attention`（当前样本的注意力系数）和 `structure`（固定运算关系）。结构边即使因兼容性保留 `weight:1`，也不按可学习权重渲染。注意力系数变化不能解释为因果证据。
 

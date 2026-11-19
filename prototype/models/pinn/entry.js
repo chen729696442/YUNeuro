@@ -133,6 +133,12 @@
     return this._measure(split);
   };
 
+  Session.prototype.trainingContext = function () {
+    this._assertAlive();
+    var indices=Array.from({length:this._coordinates.train.length},function (_,index) { return index; });
+    return {kind:'physics',optimizer:'Adam',next:{indices:indices.slice(),count:indices.length,boundaryCount:2},last:this.stepCount>0?{indices:indices.slice(),count:indices.length,boundaryCount:2,parameterStep:this.stepCount-1}:null};
+  };
+
   Session.prototype.trainStep = function () {
     this._assertAlive();
     if (this.finalized) throw new Error('已冻结的 PINN 不能继续训练；请新建实验并保留测试暴露提示。');
@@ -209,13 +215,13 @@
       return {x:coordinate,prediction:measured.u,reference:1-coordinate*coordinate,residual:measured.residual};
     });
     return {
-      graph:{nodes:nodes,edges:edges,edgeValueLabel:'连接权重（当前参数）'},
+      graph:{nodes:nodes,edges:edges,layerLabels:{0:'坐标 z',1:'Tanh 隐藏层',2:'速度 u'},axisNote:'图展示 MLP 骨干；物理约束来自内部方程残差与已知壁面条件，不是额外一种网络层。',edgeValueLabel:'连接权重（当前参数）'},
       sample:{input:[z],target:1-z*z,prediction:field.u},
       tensors:[
-        {label:'速度与坐标导数',shape:[4],values:[field.u,field.first,field.second,field.residual],axes:['u / du/dz / d²u/dz² / 方程残差'],scope:split+' 中选定坐标'},
+        {label:'速度与坐标导数',shape:[4],values:[field.u,field.first,field.second,field.residual],axes:['u / du/dz / d²u/dz² / 方程残差'],valueLabels:['速度 u','坐标一阶导 du/dz','坐标二阶导 d²u/dz²','方程残差 r'],scope:split+' 中选定坐标'},
         {label:'速度剖面：预测与解析参考',shape:[profile.length,2],values:profile.flatMap(function (point) { return [point.prediction,point.reference]; }),axes:['内部坐标','预测 / 解析参考'],scope:split+' 独立坐标；解析值仅用于核验'},
         {label:'内部方程残差',shape:[profile.length],values:profile.map(function (point) { return point.residual; }),axes:['内部坐标'],scope:split+'：u″+2'},
-        {label:'已知壁面速度',shape:[2],values:[this._numericField(-1).u,this._numericField(1).u],axes:['左壁 / 右壁'],scope:'训练所用已知边界；不作为独立测试样本'},
+        {label:'已知壁面速度',shape:[2],values:[this._numericField(-1).u,this._numericField(1).u],axes:['左壁 / 右壁'],valueLabels:['左壁速度 u(-1)','右壁速度 u(1)'],scope:'训练所用已知边界；不作为独立测试样本'},
         {label:'参数梯度',shape:[this._lastGradients ? this._lastGradients.length : 0],values:this._lastGradients ? this._lastGradients.slice() : [],axes:['网络参数'],scope:'上次参数更新前的全训练配点与边界联合目标；未更新时为空'}
       ],
       curves:[
