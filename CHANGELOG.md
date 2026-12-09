@@ -6,6 +6,12 @@
 
 后续每个完成并上传的更新批次在此新增日期、变更和实际验证结果；正式发布时归入新的版本。
 
+### 2026-12-09 — Gitee 仓库介绍加入在线体验网址
+
+- 在 Gitee 仓库基本设置中更新简介，明确面向公众自主学习、浏览器端多模型训练与真实计算观察，并附在线体验网址；网站字段同步设为 <https://chen729696442.github.io/YUNeuro/>。仓库名称、路径、公开性和默认分支与操作前一致。
+- 匿名公开 API 与未登录仓库页面均返回 200，简介和网站字段与目标一致；公开页面已显示网址并生成指向该地址的 Gitee 外链，README 首页及多模型入口也可见。同步 `docs/GITEE_SETTINGS.md` 的实际平台状态及 GitHub 托管 CI 记录。
+- 本批为平台资料与文档更新，核对公开内容、截图、文档链接和 Git 差异，未改业务代码或模型算法，未重复运行 Java/MySQL 或数值回归，未新增 Release。
+
 ### 2026-12-09 — GitHub Pages 自动发布与上线验收
 
 - 新增 GitHub 静态构建目标与 `build:github-pages`／`test:github-pages` 命令，公开资源输出到独立 `.local/github-pages/`。按 `/YUNeuro/` 项目路径生成 404 返回链接；保留 `.nojekyll`，不收录 Cloudflare 专用 `_headers`。原 Cloudflare 构建命令与输出继续可用，两个目标均关闭云 API。
