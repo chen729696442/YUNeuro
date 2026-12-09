@@ -34,6 +34,8 @@ for(const descriptor of discover().catalog){
 }
 
 // 在隔离目录添加第六个真实小插件，验证发现与运行均无需修改公共层。
+// 干净检出没有被忽略的 .local 目录；检查自身先建立父目录，不能依赖开发机状态。
+fs.mkdirSync(path.join(__dirname,'../.local'),{recursive:true});
 const fixture=fs.mkdtempSync(path.join(__dirname,'../.local/model-catalog-'));
 try{
   const actual=discover();
