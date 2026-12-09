@@ -4,7 +4,7 @@
 
 **YUNeuro** combines **YUN**, the pinyin of “运”, with **Neuro**, referring to neural networks.
 
-**[Try YUNeuro online](https://yuneuro.729696442.workers.dev/)** · Browser-side training and local saves, without signing in.
+**[Try YUNeuro online](https://chen729696442.github.io/YUNeuro/)** · [Open the model workbench](https://chen729696442.github.io/YUNeuro/#models) · Browser-side training and local saves, without signing in.
 
 ## Description
 
@@ -36,9 +36,9 @@ CNN, LSTM and Transformer SGD sessions can replay the latest actual update, incl
 
 The rename retains the `jianwei-experiment` / `jianwei-comparison` JSON formats, browser storage keys, database names and internal identifiers for compatibility with existing experiments, font settings and cloud archives. No data migration is required for this rename.
 
-The **static public demo is live on [Cloudflare Workers](https://yuneuro.729696442.workers.dev/)**. It retains browser-side training, visualization, local saves and JSON files, with accounts, cloud archives and sharing disabled. All 19 UI checks and 11 font-size checks passed against the live URL on 2026-10-17; reachability may vary by network. Generate static assets with `npm run build:pages`; the [deployment guide (Chinese)](docs/CLOUDFLARE_PAGES.md) distinguishes the current Workers deployment from the optional Pages workflow.
+The **static public demo is live on [GitHub Pages](https://chen729696442.github.io/YUNeuro/)**, including the development model workbench, linked CNN calculations and update replay. Accounts, cloud archives and sharing are disabled. On 2026-12-09, a fresh Chrome session with proxies explicitly disabled passed all 16 model UI and 17 explanation checks against the production URL. All 39 public files matched the verified artifact contents, allowing Windows/Linux line-ending conversion; HTTP 200, zero automatic API requests, mobile layout and custom 404 were also verified. Other devices and networks still require validation. Build with `npm run build:github-pages`; see the [GitHub deployment guide (Chinese)](docs/GITHUB_PAGES.md). The [older Cloudflare URL](https://yuneuro.729696442.workers.dev/) remains available through the tested proxy path but timed out on the current direct connection; its history is in the [Cloudflare guide](docs/CLOUDFLARE_PAGES.md).
 
-In released v0.3.1, CNN, RNN and Transformer provide structural explanations only; the development addition above supplies real training in a separate workbench. Pushing Gitee does not automatically update the public demo. Full Java/MySQL public deployment remains incomplete. CFD and PINN cases are limited to steady parallel-plate flow with fixed physical conditions. See the [roadmap](docs/ROADMAP.md).
+In released v0.3.1, CNN, RNN and Transformer provide structural explanations only; the development addition above supplies real training in a separate workbench. Pushing GitHub `master` triggers Pages deployment; pushing only Gitee does not, and Cloudflare still needs a separate upload. Full Java/MySQL public deployment remains incomplete. CFD and PINN cases are limited to steady parallel-plate flow with fixed physical conditions. See the [roadmap](docs/ROADMAP.md).
 
 Release notes: [0.2.0 frontend](docs/releases/0.2.0.md), [0.3.0 archives and sharing](docs/releases/0.3.0.md), [0.3.1 maintenance](docs/releases/0.3.1.md). All three are published on [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases). Existing databases need the explicit comment-checksum upgrade described in the maintenance release.
 

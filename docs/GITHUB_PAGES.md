@@ -4,7 +4,7 @@ YUNeuro 的公开体验版可发布到 GitHub Pages，训练在访客浏览器�
 
 ## 发布目标与状态
 
-已创建公开仓库 [chen729696442/YUNeuro](https://github.com/chen729696442/YUNeuro)，源码分支为 `master`，Pages 已启用 GitHub Actions 与 HTTPS。目标地址为 `https://chen729696442.github.io/YUNeuro/`，多模型工作台使用 `#models`。本机项目子路径检查通过；首次发布和实际网址验收仍待完成，目标地址不表示已经上线。
+公开仓库为 [chen729696442/YUNeuro](https://github.com/chen729696442/YUNeuro)，源码分支为 `master`，Pages 使用 GitHub Actions 与 HTTPS。2026-12-09 首次发布成功，实际地址为 [YUNeuro 在线体验](https://chen729696442.github.io/YUNeuro/)，可[直接进入多模型工作台](https://chen729696442.github.io/YUNeuro/#models)。首次成功部署的源码提交为 `b6dfab1`，构建与发布均通过，见[工作流记录](https://github.com/chen729696442/YUNeuro/actions/runs/48222587567)；后续版本以最新成功记录为准。
 
 此版本提供浏览器训练、可视化、本地保存与 JSON 文件操作；Java、MySQL、账号及云档案需要另外部署。换域名或设备不会自动带走本地实验，应先在旧站导出 JSON，再在新站导入。
 
@@ -50,4 +50,4 @@ git push github master
 
 ## 网络验收
 
-2026-12-09 的本机对照中，旧 Cloudflare 地址经代理返回 200、直连超时；GitHub 官方 Pages 示例在本机直连返回 200。示例可达不能证明本项目实站或其他运营商可达。发布后仍须在关闭代理的另一台设备、Wi-Fi 和手机流量上分别检查，再将实际结果写入更新日志。
+2026-12-09 的本机对照中，旧 Cloudflare 地址经代理返回 200、直连超时。本项目 GitHub 正式网址已用全新、无登录且显式关闭代理的 Chrome 验收：首页 200，多模型界面 16/16、计算解释 17/17，零自动 API 请求与零页面运行错误；39 个公开文件与已验证产物内容一致，其中两个文件仅有 Windows／Linux 换行差异。390px 手机布局与嵌套 404 返回也通过。检查来自本机当前网络，仍须在另一台设备、Wi-Fi 和手机流量上分别实际验收。

@@ -2,7 +2,7 @@
 
 
 
-**[在线体验 YUNeuro](https://yuneuro.729696442.workers.dev/)** ·https://yuneuro.729696442.workers.dev/ 无需登录，支持浏览器训练与本地保存。
+**[在线体验 YUNeuro](https://chen729696442.github.io/YUNeuro/)** · [直接进入多模型工作台](https://chen729696442.github.io/YUNeuro/#models) · 无需登录，支持浏览器训练与本地保存。
 
 ## 描述
 
@@ -34,9 +34,9 @@ CNN、LSTM、Transformer 的 SGD 会话提供最近一次真实更新回放：�
 
 更名保留 `jianwei-experiment` / `jianwei-comparison` JSON 格式、浏览器存储键、数据库名及内部标识，兼容现有实验、字号设置和云档案；本次更名无需迁移数据。
 
-**静态公开体验版已上线至 [Cloudflare Workers](https://yuneuro.729696442.workers.dev/)**，保留浏览器训练、可视化、本地保存和 JSON 文件操作，关闭账户、云档案和分享功能。2026-10-17 已在实际网址通过界面 19 项及字号 11 项检查；访问情况仍与访客网络有关。使用 `npm run build:pages` 生成静态包，当前 Workers 部署与可选 Pages 路径见[发布指南](docs/CLOUDFLARE_PAGES.md)。
+**静态公开体验版已上线至 [GitHub Pages](https://chen729696442.github.io/YUNeuro/)**，包含上述开发版多模型、CNN 联动及更新回放，保留浏览器训练、本地保存和 JSON，关闭账户、云档案和分享。2026-12-09 在本机无代理的全新 Chrome 中，正式网址通过多模型 16/16、计算解释 17/17；39 个公开文件与已验证产物内容一致（计入 Windows／Linux 换行差异），首页 200、零自动 API 请求、手机布局和自定义 404 通过。其他设备及运营商仍需实际验收。`npm run build:github-pages` 生成发布目录；[GitHub 发布指南](docs/GITHUB_PAGES.md)说明自动发布与双远端同步。原 [Cloudflare 地址](https://yuneuro.729696442.workers.dev/)保留，当前网络直连超时、经代理可访问，历史部署见[Cloudflare 指南](docs/CLOUDFLARE_PAGES.md)。
 
-已发布的 v0.3.1 中 CNN、RNN、Transformer 仅提供结构说明；上述开发版的真实训练位于新增“多模型工作台”。现有公网地址不会因 Gitee 推送自动更新。完整 Java/MySQL 公网部署尚未完成。CFD 与 PINN 案例均限固定条件下的平行板稳态层流，不代表复杂流场求解能力。后续功能规划见[路线图](docs/ROADMAP.md)。
+已发布的 v0.3.1 中 CNN、RNN、Transformer 仅提供结构说明；上述开发版的真实训练位于新增“多模型工作台”。GitHub `master` 推送触发 Pages 自动构建和发布；只推送 Gitee 不会更新网站，Cloudflare 仍需单独上传。完整 Java/MySQL 公网部署尚未完成。CFD 与 PINN 案例均限固定条件下的平行板稳态层流，不代表复杂流场求解能力。后续功能规划见[路线图](docs/ROADMAP.md)。
 
 发行说明：[0.2.0 前端实验室](docs/releases/0.2.0.md) · [0.3.0 后端档案与分享](docs/releases/0.3.0.md) · [0.3.1 中文注释维护版](docs/releases/0.3.1.md)。三个版本均已发布至 [Gitee Releases](https://gitee.com/xiao-qi729696442/chySDXX/releases)，维护版包含旧库的显式升级要求。
 

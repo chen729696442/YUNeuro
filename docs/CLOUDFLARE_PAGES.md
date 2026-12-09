@@ -1,15 +1,17 @@
 # Cloudflare 静态公开体验版（Workers / Pages）
 
+**2026-12-09 更新：** 当前主体验入口为 [GitHub Pages](https://chen729696442.github.io/YUNeuro/)，已发布包含多模型工作台的开发版，并在本机无代理 Chrome 中通过实际网址检查。[GitHub 发布指南](GITHUB_PAGES.md)说明后续自动更新。下方 Cloudflare 地址和流程保留；本机当前网络访问该地址经代理返回 200、直连超时，不作为无需代理的可用性保证。
+
 **当前在线地址：[YUNeuro 公开体验版](https://yuneuro.729696442.workers.dev/)。** 维护者已上传静态包，2026-10-17 完成实际网址验收。当前使用 **Workers 静态资源托管**，地址为 `workers.dev`；下文保留的 **Pages Direct Upload** 是另一种发布路径，使用 `pages.dev`。两种方式均可承载本项目的静态体验包，无需租服务器、启动本机 Java/MySQL 或先购买域名。
 
-## 当前部署与验收
+## 历史部署与验收
 
 - 在无登录状态的 Chrome 中，HTTPS 首页返回 200，Vue 正常挂载，显示 YUNeuro 与公开体验说明，云端入口隐藏；旧分享参数只显示说明，不自动请求 API。
 - 19 个公开运行及许可文件与提交 `654fe26` 生成的上传包逐字节一致。`_headers` 由托管平台解析，首页的 `nosniff`、引用策略与缓存响应头已核对生效。
 - 实际生产网址的既有界面回归 **19/19**、字号回归 **11/11** 通过，覆盖训练、案例、对照、CFD、JSON、本地保存、冻结终评及窄屏字号；未发现页面运行时错误。
 - 显式读取 `/api/auth/session` 与未知页面均返回 404；本次没有部署 Java/MySQL 后端。上述检查来自当前可用网络，不代表不同地区、运营商、设备或浏览器的可用性均已验证。
 
-Cloudflare 官方说明：[Workers 静态资源](https://developers.cloudflare.com/workers/static-assets/)、[workers.dev 地址规则](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)。当前站点可继续使用，无需因域名后缀重新建站。
+Cloudflare 官方说明：[Workers 静态资源](https://developers.cloudflare.com/workers/static-assets/)、[workers.dev 地址规则](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)。旧站仍保留，实际可用性取决于访问网络；新版本优先发布到上述 GitHub 地址。
 
 ## 功能范围
 

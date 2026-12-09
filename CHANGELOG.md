@@ -6,13 +6,14 @@
 
 后续每个完成并上传的更新批次在此新增日期、变更和实际验证结果；正式发布时归入新的版本。
 
-### 2026-12-09 — GitHub Pages 发布配置
+### 2026-12-09 — GitHub Pages 自动发布与上线验收
 
 - 新增 GitHub 静态构建目标与 `build:github-pages`／`test:github-pages` 命令，公开资源输出到独立 `.local/github-pages/`。按 `/YUNeuro/` 项目路径生成 404 返回链接；保留 `.nojekyll`，不收录 Cloudflare 专用 `_headers`。原 Cloudflare 构建命令与输出继续可用，两个目标均关闭云 API。
 - 新增固定官方 Action 完整提交的 Pages 流水线，仅允许指定账号仓库的 `master` 推送或手动发布；构建先运行多模型数值检查，只上传白名单生成的 `site/`，发布作业单独申请 Pages 与身份令牌权限。新增部署指南，说明双远端同步、回滚与跨域名实验迁移。
-- 已获维护者授权并创建公开仓库 `chen729696442/YUNeuro`，保留 Gitee `origin`，新增 GitHub `github` 远端；现有提交历史已同步，Pages 设为 `build_type: workflow` 并启用 HTTPS。首次流水线发布及实际网址验收待完成，不能据目标地址声称上线。
+- 已获维护者授权并创建公开仓库 `chen729696442/YUNeuro`，保留 Gitee `origin`，新增 GitHub `github` 远端；现有提交历史已同步，Pages 设为 `build_type: workflow` 并启用 HTTPS。实际站点为 <https://chen729696442.github.io/YUNeuro/>，中英文 README 与快速入门已更新访问入口，旧 Cloudflare 站点保留。
 - 验证：实际 GitHub `/YUNeuro/` 子目录与原 Cloudflare 根目录分别通过完整 Chrome 检查（原界面 19/19、字号 11/11、多模型 16/16、动态图 20/20、样本 23/23、张量 9/9、计算解释 17/17）；新增资源基址、嵌套 404 与零 API 核验通过。多模型数值与契约检查、Actionlint 1.7.12、差异检查通过。未改模型算法、Java 或数据库；未运行 Java/MySQL 回归，未新增 Release。
-- 首次 Ubuntu 云端运行暴露契约检查对本机既有 `.local` 父目录的隐式依赖；补充临时目录初始化，保留完整检查，不跳过失败项。后续发布结果另行记录。
+- 首次 Ubuntu 云端运行暴露契约检查对本机既有 `.local` 父目录的隐式依赖；补充临时目录初始化，保留完整检查，不跳过失败项。修复后提交 `b6dfab1` 的构建与部署均成功，首个成功[工作流记录](https://github.com/chen729696442/YUNeuro/actions/runs/48222587567)可查。
+- 线上验收：在本机无登录、显式关闭代理的 Chrome 中，GitHub 正式网址返回 200，多模型 16/16、计算解释 17/17 通过，零自动 API 请求与页面运行错误；39 个公开文件与受控产物内容一致（两个文件仅存在 Windows／Linux 换行差异），390px 布局与自定义 404 通过并查看实际截图。旧 Cloudflare 地址同机对照为代理可访问、直连超时；尚未完成独立设备或跨运营商验收，不据本机结果承诺所有网络可达。
 
 ### 2026-11-19 — CNN 计算联动、真实更新回放与答辩说明
 

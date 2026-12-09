@@ -1,5 +1,7 @@
 # 快速入门
 
+直接体验请打开 [GitHub Pages 在线站点](https://chen729696442.github.io/YUNeuro/)或[多模型工作台](https://chen729696442.github.io/YUNeuro/#models)，无需在本机安装环境。线上静态版只提供浏览器计算与本地文件；账号和云档案使用下方完整 Java/MySQL 系统。后续发布见 [GitHub Pages 指南](GITHUB_PAGES.md)。
+
 0.3.1 有两种启动方式：完整系统包含个人云档案和分享；Node 预览只需浏览器计算环境，云操作通过本机 Java 服务完成。所有训练仍在浏览器执行，不需要 GPU、Python 或远程训练服务。已有 0.3.0 数据库的升级处理见[维护版发布说明](releases/0.3.1.md)。
 
 ## 完整系统：Java 与 MySQL
