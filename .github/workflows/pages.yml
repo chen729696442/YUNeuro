@@ -1,0 +1,68 @@
+name: 发布 YUNeuro 公开体验版
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# 默认不授予令牌权限；构建与发布分别声明所需范围。
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'chen729696442/YUNeuro' &&
+      github.repository_owner == 'chen729696442' &&
+      !github.event.repository.fork &&
+      github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: 读取源码
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 准备 Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: 核验多模型数值与会话协议
+        run: npm run test:models
+      - name: 构建静态公开包
+        run: node scripts/build-pages.cjs --target=github --base-path=/YUNeuro/
+      - name: 上传受控站点产物
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: .local/github-pages/site
+          # 此目录由白名单构建；保留 .nojekyll，不上传源码或本机配置。
+          include-hidden-files: true
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: >-
+      github.repository == 'chen729696442/YUNeuro' &&
+      github.repository_owner == 'chen729696442' &&
+      !github.event.repository.fork &&
+      github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 核对 Pages 配置
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: 发布站点
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
